@@ -3856,6 +3856,8 @@ const fiResto=(pres,c,u)=>{c=parseFloat(String(c).replace(',','.'));return (c>0&
 function invUni(p){const x=CAT_TODOS.find(c=>c.id===p.id);
   if(x&&x.pres){const pl=PRES_PL[x.pres]||'',q=(x.pcant>0&&x.punid)?fmtN(x.pcant)+' '+x.punid:(x.punid||'');return x.pres==='A granel'?(q||x.punid||''):(pl+(q?' × '+q:''));}
   return p.unidad_medida||'';}
+let invProvSet=new Set();
+const invEsProv=p=>invProvSet.has(String(p.id))||invProvSet.has(String(p.pid||''))||invProvSet.has('n:'+sinAc(p.nombre));
 const invOculto=pid=>CAT_TODOS.some(x=>x.oculto&&(x.id===pid||cnPid(x)===pid));
 const stockDe=(area,p)=>invStock[estKey(area)+'__'+(p._prod?p.pid:p.id)];
 function renderStock(){
@@ -3866,7 +3868,7 @@ function renderStock(){
   const ek=estKey(invCat),conocidos=new Set(todos.map(p=>ek+'__'+(p._prod?p.pid:p.id)));
   const delProd=invProdIds(invCat);
   Object.keys(invStockM).forEach(k=>{if(k.indexOf(ek+'__')===0&&!conocidos.has(k)&&!delProd.has(invStockM[k].pid)&&!invOculto(invStockM[k].pid)){const m=invStockM[k];todos.push({id:m.pid,nombre:m.nombre,unidad_medida:m.unidad,categoria:invCat});}});
-  const fila=p=>{const k=estKey(p.categoria)+'__'+(p._prod?p.pid:p.id),m=invStockM[k]||{};return {p,st:stockDe(p.categoria,p),t:invStockT[k],prov:!!m.prov};};
+  const fila=p=>{const k=estKey(p.categoria)+'__'+(p._prod?p.pid:p.id),m=invStockM[k]||{};return {p,st:stockDe(p.categoria,p),t:invStockT[k],prov:!!m.prov||invEsProv(p)};};
   const all=todos.map(fila).sort((a,b)=>sinAc(a.p.nombre).localeCompare(sinAc(b.p.nombre)));
   const ago=all.filter(x=>x.st!==undefined&&x.st<=0).length,sin=all.filter(x=>x.st===undefined).length;
   let l=all.filter(x=>!q||sinAc(x.p.nombre).includes(q));
@@ -4133,6 +4135,7 @@ function iniciarStock(){
   onSnapshot(query(collection(db,'inventario_estacion'),where('local','==',LOCAL_CODE[dispositivo.local])),snap=>{
     invStock={};invStockT={};invStockM={};snap.docs.forEach(d=>{const x=d.data(),k=(x.estacion_key||'general')+'__'+x.producto_id;invStock[k]=x.cantidad;invStockT[k]=x.actualizado;invStockM[k]={pid:x.producto_id,nombre:x.producto_nombre||x.producto_id,unidad:x.unidad_medida||'',prov:!!(x.via_proveedor||x.ultima_recepcion)};});renderStock();
   },err=>console.error('inventario_estacion',err));
+  try{onSnapshot(collection(db,'proveedores_os'),snap=>{const st=new Set();snap.docs.forEach(d=>{const x=d.data();if(x.eliminado)return;(Array.isArray(x.productos_lista)?x.productos_lista:[]).forEach(i=>{if(i.id)st.add(String(i.id));if(i.nombre)st.add('n:'+sinAc(i.nombre));});});invProvSet=st;renderStock();},err=>console.error('proveedores_os',err));}catch(e){console.error(e);}
   cnIniciarSub();
 }
 
