@@ -1152,17 +1152,6 @@
     <div class="ist-cnt" id="ist-cnt"></div>
     <div class="ist-list" id="ist-list"></div>
    </div>
-   <div id="inv-cnt" style="display:none">
-    <button class="bt" id="inv-volver" style="margin-bottom:12px">‹ Volver al inventario</button>
-    <p style="color:var(--mu);margin-bottom:10px">Toca un producto y escribe cuánto hay. Cuenta el día de hoy y guarda.</p>
-    <div class="lbl">¿Quién cuenta?</div>
-    <div class="qrow" id="inv-quien"></div>
-    <input type="search" class="form-control" id="inv-search" placeholder="🔍 Buscar producto…" style="margin-bottom:12px">
-    <div class="qrow" id="inv-cats" style="display:none"></div>
-    <div class="card vacio" id="inv-vacio" style="display:none">No hay productos en esta área todavía.</div>
-    <div class="pgrid" id="inv-grid"></div>
-    <div class="bar-sticky"><div class="cnt" id="inv-count">0 contados</div><button class="bt ac" id="inv-save" disabled>Guardar inventario</button></div>
-   </div>
   </div>
 </div>
 
@@ -2413,7 +2402,7 @@ function showPage(id){
   if(id==='mant') moAbrirPagina();
   if(id==='guia')   setTimeout(renderGuia,50);
   if(id==='pedido') setTimeout(renderPedido,50);
-  if(id==='inventario'){iniciarPan();if(PAN.tab==='pan'){panSuscribir();renderPan();}else invCargar();}
+  if(id==='inventario'){iniciarPan();if(PAN.tab==='pan'){panSuscribir();renderPan();}else renderStock();}
   if(id==='recepcion'){try{iniciarPan();panSuscribir();}catch(e){console.error(e);}recSub(REC_SUB);}
 }
 
@@ -2723,7 +2712,7 @@ function renderQuien(cont,onChange){
   if(!$(cont))return;
   $(cont).innerHTML=lista.map(n=>`<button class="qchip ${n===quien?'sel':''}" data-n="${esc(n)}">${esc(n)}</button>`).join('');
   $(cont).onclick=e=>{const b=e.target.closest('.qchip');if(!b)return;vib();quien=b.dataset.n;lsSet(quienKey(),quien);
-    ['rec-quien','inv-quien','pan-quien'].forEach(c=>renderQuien(c));if(onChange)onChange();};
+    ['rec-quien','pan-quien'].forEach(c=>renderQuien(c));if(onChange)onChange();};
 }
 
 // ═══════════════════════════════════════════════
@@ -3052,13 +3041,13 @@ function thumb(p){
 function iniciarCatalogo(){   // la lista base está en CATALOGO_TEXTO; aquí llegan los cambios de nombre/foto
   onSnapshot(collection(db,'productos_ajustes'),snap=>{
     OVR={};snap.docs.forEach(d=>{OVR[d.id]=d.data();});
-    aplicarOvr();renderPedido();renderInv();renderCfg();
+    aplicarOvr();renderPedido();renderStock();renderCfg();
   },err=>console.error('ajustes',err));
   onSnapshot(doc(db,'pedido_orden','_global'),d=>{
     const x=d&&typeof d.exists==='function'&&d.exists()?d.data():{};AREAS_CFG={nombres:x.nombres||{},extras:x.extras||[],ocultas:x.ocultas||[],secs:x.secs||[],secsOcultas:x.secsOcultas||[]};
-    aplicarOrdenListas(ULT_ORDEN);renderPedido();renderInv();pintarInvTabs();try{window.rxRefresh&&window.rxRefresh();}catch(e){}
+    aplicarOrdenListas(ULT_ORDEN);renderPedido();renderStock();pintarInvTabs();try{window.rxRefresh&&window.rxRefresh();}catch(e){}
   },err=>console.error('estaciones',err));
-  onSnapshot(doc(db,'pedido_orden',LOCAL_CODE[dispositivo.local]),d=>{aplicarOrdenListas(d&&typeof d.exists==='function'&&d.exists()?d.data():null);renderPedido();renderInv();renderCfg();},err=>console.error('pedido_orden',err));
+  onSnapshot(doc(db,'pedido_orden',LOCAL_CODE[dispositivo.local]),d=>{aplicarOrdenListas(d&&typeof d.exists==='function'&&d.exists()?d.data():null);renderPedido();renderStock();renderCfg();},err=>console.error('pedido_orden',err));
 }
 // ⚙ Ajustes de productos: cambiar nombre y subir foto
 const CODIGO_MANAGER=4821;   // ← cambia aquí el código del manager (solo números, sin cero al inicio)
@@ -3155,9 +3144,9 @@ async function prodNuevoGuardar(){
   if(CAT.some(p=>enArea(p,categoria)&&sinAc(p.nombre)===sinAc(nombre)&&sinAc(p.seccion)===sinAc(seccion))){showToast('⚠️ Ese producto ya existe en la lista');return;}
   const id=await catNuevoId(categoria,nombre);
   const dato={custom:true,local:LOCAL_CODE[dispositivo.local],nombre,cant:cant>0?cant:1,resto,categoria,seccion,creado_por:(dispositivo&&dispositivo.local)||'',fecha_creacion:serverTimestamp()};
-  OVR[id]=dato;aplicarOvr();pedCat=categoria;pedQ='';if($('ped-search'))$('ped-search').value='';renderPedido();renderInv();
+  OVR[id]=dato;aplicarOvr();pedCat=categoria;pedQ='';if($('ped-search'))$('ped-search').value='';renderPedido();renderStock();
   $('np').classList.remove('open');beep(988,.12);vib(30);showToast('✅ Producto creado');
-  try{await setDoc(doc(db,'productos_ajustes',id),dato);catSync(id);}catch(e){console.error(e);delete OVR[id];aplicarOvr();renderPedido();renderInv();showToast('❌ No se pudo crear el producto');}
+  try{await setDoc(doc(db,'productos_ajustes',id),dato);catSync(id);}catch(e){console.error(e);delete OVR[id];aplicarOvr();renderPedido();renderStock();showToast('❌ No se pudo crear el producto');}
 }
 let ultMov=null,pedOrdOk=false,pedOcultar=false,dragReciente=0,dragActivo=false;
 try{pedOcultar=localStorage.getItem('ped_ocultar')==='1';}catch(_){}
@@ -3410,7 +3399,7 @@ async function pdGuardar(campos,idx){
   if(base&&'resto' in d&&d.resto===base.resto)d.resto=null;
   if(base&&'nombre' in d&&d.nombre===base.nombre)d.nombre=null;
   if(base&&'categoria' in d&&sinAc(d.categoria)===sinAc(base.categoria))d.categoria=null;
-  OVR[id]={...(OVR[id]||{}),...d};aplicarOvr();renderPedido();renderInv();vib();
+  OVR[id]={...(OVR[id]||{}),...d};aplicarOvr();renderPedido();renderStock();vib();
   try{await setDoc(doc(db,'productos_ajustes',id),d,{merge:true});if('nombre' in d||'resto' in d||'seccion' in d||'categoria' in d)catSync(id);}catch(e){console.error(e);showToast('❌ No se pudo guardar');}
 }
 async function estGuardar(){
@@ -3422,7 +3411,7 @@ async function estGuardar(){
   if(nn&&nn.trim()){let k=sinAc(nn).replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()||'estacion';
     if(areasBase().some(a=>sinAc(a[0])===k))k+=' 2';extras.push([k,(($('est-nem')||{}).value||'📍').trim()+' '+nn.trim()]);}
   AREAS_CFG=Object.assign({},AREAS_CFG,{nombres:Object.assign({},AREAS_CFG.nombres,nombres),extras});
-  aplicarOrdenListas(ULT_ORDEN);renderPedido();renderInv();pintarInvTabs();try{window.rxRefresh&&window.rxRefresh();}catch(e){}
+  aplicarOrdenListas(ULT_ORDEN);renderPedido();renderStock();pintarInvTabs();try{window.rxRefresh&&window.rxRefresh();}catch(e){}
   try{await setDoc(doc(db,'pedido_orden','_global'),{nombres:AREAS_CFG.nombres,extras,actualizado:serverTimestamp()},{merge:true});showToast('✅ Estaciones guardadas');}
   catch(e){console.error(e);showToast('❌ No se pudo guardar');}
 }
@@ -3430,7 +3419,7 @@ async function estGuardar(){
 /* ── Editor de listas: crear / renombrar / eliminar estaciones y categorías (manager) ── */
 let lsModo='est',lsSeg=null;
 const lsGuardarCfg=async(msg)=>{
-  aplicarOrdenListas(ULT_ORDEN);renderPedido();renderInv();pintarInvTabs();try{window.rxRefresh&&window.rxRefresh();}catch(e){}
+  aplicarOrdenListas(ULT_ORDEN);renderPedido();renderStock();pintarInvTabs();try{window.rxRefresh&&window.rxRefresh();}catch(e){}
   try{await setDoc(doc(db,'pedido_orden','_global'),{nombres:AREAS_CFG.nombres||{},extras:AREAS_CFG.extras||[],ocultas:AREAS_CFG.ocultas||[],secs:AREAS_CFG.secs||[],secsOcultas:AREAS_CFG.secsOcultas||[],actualizado:serverTimestamp()},{merge:true});if(msg)showToast('✅ '+msg);}
   catch(e){console.error(e);showToast('❌ No se pudo guardar');}
 };
@@ -3827,24 +3816,14 @@ async function recDeshacer(gid){
 // ═══════════════════════════════════════════════
 // INVENTARIO (conteo por estación y por día; los productos salen del catálogo)
 // ═══════════════════════════════════════════════
-let invCat='cocina',invQ='',invCargado='';
-const invStore={};let invCant={};invStore.cocina=invCant;        // conteos por área
+let invCat='cocina';
 let invStock={},invStockT={},invStockM={};                                      // existencias (sistema) por área__producto + cuándo se actualizó
-let invModo='stock',invFiltro='todos',invSQ='';                  // vista: existencias (por defecto) o conteo
-const invDocId=()=>`${dispositivo.local}_${estKey(invCat)}_${getHoy()}`;
+let invFiltro='todos',invSQ='';
 // productos de un área: los del catálogo + los que se producen ahí (ej. los panes de Panadería producción)
 // Inventario de un área = solo lo que se pide/recibe. Los productos que se registran en Producción (panes) viven en la pestaña Horneado.
 function invItems(area){ return CAT.filter(p=>enArea(p,area)); }
 function invProdIds(area){ const est=AREAS_EST.find(e=>estKey(e)===estKey(area)); return new Set((est&&window.PRODREG?PRODREG.productos(est):[]).map(p=>p.id)); }
 const stockDe=(area,p)=>invStock[estKey(area)+'__'+(p._prod?p.pid:p.id)];
-async function invCargar(){
-  invCant=invStore[invCat]=invStore[invCat]||{};
-  if(invCargado===invDocId()){renderInv();return;}
-  const doc0=invDocId();
-  try{const snap=await getDoc(doc(db,'inventarios',doc0));
-    if(snap.exists())(snap.data().items||[]).forEach(i=>{if(invCant[i.id]===undefined)invCant[i.id]=i.cantidad;});invCargado=doc0;}catch(e){}
-  renderInv();
-}
 function renderStock(){
   if(!$('ist-list'))return;
   const q=sinAc(invSQ),todos=invItems(invCat).slice();
@@ -3863,8 +3842,7 @@ function renderStock(){
   $('ist-chips').innerHTML=`<button class="ist-chip ${invFiltro==='todos'?'sel':''}" data-f="todos">${all.length} productos</button>`+
     `<button class="ist-chip wn ${invFiltro==='agotados'?'sel':''}" data-f="agotados">${ago} agotado${ago===1?'':'s'}</button>`+
     (sin?`<button class="ist-chip ${invFiltro==='sin'?'sel':''}" data-f="sin">${sin} sin conteo</button>`:'')+
-    `<button class="ist-chip ${invFiltro==='prov'?'sel':''}" data-f="prov">📦 Proveedores · ${nProv}</button>`+
-    `<button class="ist-chip" data-f="conteo">📋 Conteo</button>`;
+    `<button class="ist-chip ${invFiltro==='prov'?'sel':''}" data-f="prov">📦 Proveedores · ${nProv}</button>`;
   $('ist-cnt').textContent=`${areaNombre(invCat)} · ${l.length} producto${l.length===1?'':'s'}`;
   $('ist-list').innerHTML=l.length?`<div class="ist-head"><span style="flex:1">Producto</span><span>Stock actual</span><span class="h-e" style="width:92px;text-align:center">Estado</span></div>`+
     l.map(x=>{const p=x.p,st=x.st,u=p.unidad_medida||'';
@@ -3874,52 +3852,16 @@ function renderStock(){
         <div class="ist-q">${st===undefined?'—':fmtN(st)}<small>${st===undefined?'':esc(u)}</small></div><span class="ist-e ${est[0]}">${est[1]}</span></div>`;}).join(''):
     `<div class="vacio">${invFiltro==='prov'&&!nProv?'Aún no se ha recibido nada de proveedores en esta área.':all.length?'Sin resultados.':'No hay productos en esta área todavía.'}</div>`;
 }
-function invVista(){const c=invModo==='conteo';$('inv-stock').style.display=c?'none':'block';$('inv-cnt').style.display=c?'block':'none';}
-function renderInv(){
-  invVista();if(invModo==='stock'){renderStock();return;}
-  if(!$('inv-grid'))return;
-  $('inv-cats').innerHTML=AREAS.map(([c,l])=>`<button class="qchip ${c===invCat?'sel':''}" data-c="${esc(c)}">${l}</button>`).join('');
-  const q=sinAc(invQ);
-  const lista=q?invItems(invCat).filter(p=>sinAc(p.nombre).includes(q)):invItems(invCat);
-  $('inv-vacio').style.display=lista.length?'none':'block';
-  $('inv-grid').innerHTML=lista.map(p=>{const c=invCant[p.id];const hay=c!==undefined;const st=stockDe(p.categoria,p);
-    return `<button class="pcard ${hay?'sel':''}" data-id="${esc(p.id)}">${hay?'<span class="pc-ck">✓</span>':''}${thumb(p)}
-      <div class="pc-n">${esc(p.nombre)}</div><div class="pc-u">${hay?`<b>${fmtN(c)}</b> `:'Contar · '}${esc(p.unidad_medida||'')}</div>
-      ${st!==undefined?`<div class="pc-nt" style="color:var(--mu)">Sistema: ${fmtN(st)}</div>`:''}</button>`;}).join('');
-  const n=invItems(invCat).filter(p=>invCant[p.id]!==undefined).length;
-  $('inv-count').textContent=`${n} contado${n===1?'':'s'}`;$('inv-save').disabled=!n;
-}
-async function invGuardar(){
-  if(!quien){showToast('⚠️ Elige quién cuenta');return;}
-  const code=LOCAL_CODE[dispositivo.local],ek=estKey(invCat),lab=areaNombre(invCat);
-  const its=invItems(invCat).filter(p=>invCant[p.id]!==undefined);
-  const items=its.map(p=>({id:p.id,nombre:p.nombre,unidad:p.unidad_medida||'',categoria:p.categoria||'',cantidad:invCant[p.id]}));
-  if(!items.length)return;
-  $('inv-save').disabled=true;
-  try{await setDoc(doc(db,'inventarios',invDocId()),{local:dispositivo.local,estacion:lab,fecha:getHoy(),por:quien,items,obs:'',actualizado:serverTimestamp()});
-    // lo contado pasa a ser la existencia de esa área
-    its.forEach(p=>{const pid=p._prod?p.pid:p.id;
-      setDoc(doc(db,'inventario_estacion',`${code}__${ek}__${pid}`),{local:code,estacion:lab,estacion_key:ek,producto_id:pid,producto_nombre:p.nombre,unidad_medida:p.unidad_medida||'',categoria:ek,cantidad:invCant[p.id],actualizado:serverTimestamp()},{merge:true}).catch(e=>console.error(e));});
-    beep(988,.15);vib(40);showToast('✅ Inventario guardado');invModo='stock';}
-  catch(e){console.error(e);showToast('❌ No se pudo guardar');}
-  renderInv();
-}
 function iniciarStock(){
   onSnapshot(query(collection(db,'inventario_estacion'),where('local','==',LOCAL_CODE[dispositivo.local])),snap=>{
-    invStock={};invStockT={};invStockM={};snap.docs.forEach(d=>{const x=d.data(),k=(x.estacion_key||'general')+'__'+x.producto_id;invStock[k]=x.cantidad;invStockT[k]=x.actualizado;invStockM[k]={pid:x.producto_id,nombre:x.producto_nombre||x.producto_id,unidad:x.unidad_medida||'',prov:!!(x.via_proveedor||x.ultima_recepcion),provNom:x.ultimo_proveedor||''};});renderInv();
+    invStock={};invStockT={};invStockM={};snap.docs.forEach(d=>{const x=d.data(),k=(x.estacion_key||'general')+'__'+x.producto_id;invStock[k]=x.cantidad;invStockT[k]=x.actualizado;invStockM[k]={pid:x.producto_id,nombre:x.producto_nombre||x.producto_id,unidad:x.unidad_medida||'',prov:!!(x.via_proveedor||x.ultima_recepcion),provNom:x.ultimo_proveedor||''};});renderStock();
   },err=>console.error('inventario_estacion',err));
 }
 
 // Eventos
 function iniciarUI(){
-  $('inv-grid').addEventListener('click',e=>{const b=e.target.closest('.pcard');if(!b)return;const p=invItems(invCat).find(x=>x.id===b.dataset.id);if(!p)return;vib();
-    openKeypad(p.nombre,invCant[p.id],v=>{invCant[p.id]=v;renderInv();},p.unidad_medida);});
-  $('inv-cats').addEventListener('click',e=>{const b=e.target.closest('.qchip');if(b){invCat=b.dataset.c;vib();invCargar();}});
-  $('inv-search').addEventListener('input',e=>{invQ=e.target.value;renderInv();});
-  $('inv-save').addEventListener('click',invGuardar);
   $('ist-search').addEventListener('input',e=>{invSQ=e.target.value;renderStock();});
-  $('ist-chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;vib();if(b.dataset.f==='conteo'){invModo='conteo';invCargar();window.scrollTo(0,0);return;}invFiltro=b.dataset.f;renderStock();});
-  $('inv-volver').addEventListener('click',()=>{vib();invModo='stock';renderInv();});
+  $('ist-chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;vib();invFiltro=b.dataset.f;renderStock();});
   $('ped-grid').addEventListener('click',e=>{if(Date.now()-dragReciente<400)return;const ed=e.target.closest('[data-ed]');if(ed){vib();const id=ed.dataset.ed;if(pedItems[id]===undefined){pedItems[id]=(CAT.find(x=>x.id===id)||{}).cant||1;guardarBorrador();renderPedido();}abrirQty(id);return;}const b=e.target.closest('.prow');if(b)pedDoble(b);});
   initArrastre();pdIniciar();lsIniciar();
   $('ped-nombres').addEventListener('click',()=>mgrCodigo(()=>{pdId=null;pdVista='noms';pdPintar();$('pd').classList.add('open');}));
@@ -3970,8 +3912,8 @@ let _listenersOk=false;
 function iniciarListeners(){
   if(_listenersOk)return;_listenersOk=true;
   iniciarCfg();iniciarUI();iniciarCatalogo();iniciarPedidos();iniciarRecibir();iniciarStock();iniciarProd();iniciarPan();
-  pedCat=invCat='cocina';invCant=invStore.cocina;
-  ['rec-quien','inv-quien','pan-quien'].forEach(c=>renderQuien(c));renderPedido();renderInv();
+  pedCat=invCat='cocina';
+  ['rec-quien','pan-quien'].forEach(c=>renderQuien(c));renderPedido();renderStock();
 }
 
 // ── EQUIPO / GUÍA ──
@@ -4106,8 +4048,8 @@ function iniciarProd(){
     alRegistrar:r=>stockProd(r,1),alDeshacer:r=>stockProd(r,-1)}});
   // cada local tiene SU lista de productos y SUS fichas; las fichas antiguas sin local siguen siendo de La Victoria
   const LV=LOCAL_CODE['La Victoria'];
-  onSnapshot(query(collection(db,'produccion_catalogo'),where('local','==',code)),snap=>{const d=snap.docs.find(x=>x.data().local===code);PRODREG.setCatalogo(d?d.data().texto:CAT_PROD_TEXTO(),d?d.data().estaciones:null,d?d.data().etiquetas:null);renderInv();},err=>{console.error('catalogo',err);showToast('🔒 No se pudo leer la lista de productos (permisos). Avisa al administrador');});
-  onSnapshot(collection(db,'produccion_fichas'),snap=>{const o={};snap.docs.forEach(d=>{const x=d.data(),dueno=x.local||LV;if(dueno!==code)return;if(x.local||!o[x.id||d.id])o[x.id||d.id]=x;});PRODREG.setFichas(o);renderInv();},err=>console.error('fichas',err));
+  onSnapshot(query(collection(db,'produccion_catalogo'),where('local','==',code)),snap=>{const d=snap.docs.find(x=>x.data().local===code);PRODREG.setCatalogo(d?d.data().texto:CAT_PROD_TEXTO(),d?d.data().estaciones:null,d?d.data().etiquetas:null);renderStock();},err=>{console.error('catalogo',err);showToast('🔒 No se pudo leer la lista de productos (permisos). Avisa al administrador');});
+  onSnapshot(collection(db,'produccion_fichas'),snap=>{const o={};snap.docs.forEach(d=>{const x=d.data(),dueno=x.local||LV;if(dueno!==code)return;if(x.local||!o[x.id||d.id])o[x.id||d.id]=x;});PRODREG.setFichas(o);renderStock();},err=>console.error('fichas',err));
   onSnapshot(query(collection(db,'produccion_orden'),where('local','==',code)),snap=>{const o={};snap.docs.forEach(d=>{const x=d.data();o[x.op]=x.ids||[];});PRODREG.setOrden(o);},err=>console.error('orden',err));
   suscribirRegistrosProd();
 }
@@ -4378,7 +4320,7 @@ function panTab(t){
   INV_T=t;PAN.tab=t==='horneado'?'pan':'otro';
   pintarInvTabs();
   $('pan-root').style.display=t==='horneado'?'block':'none';$('inv-conteo').style.display=t==='horneado'?'none':'block';
-  if(t==='horneado'){panSuscribir();PAN.vista='home';renderPan();}else{invCat=t;invModo='stock';invFiltro='todos';invSQ='';if($('ist-search'))$('ist-search').value='';invCargar();}
+  if(t==='horneado'){panSuscribir();PAN.vista='home';renderPan();}else{invCat=t;invFiltro='todos';invSQ='';if($('ist-search'))$('ist-search').value='';renderStock();}
 }
 
 // ── ENTRADA ──
