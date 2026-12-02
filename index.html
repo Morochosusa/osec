@@ -286,6 +286,8 @@
   .cn-bar{height:10px;border-radius:6px;background:var(--s2);margin:6px 8px 10px;overflow:hidden;} .cn-bar i{display:block;height:100%;background:var(--ac);}
   .cn-row.ok{background:#eaf7ee;} .cn-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 8px 8px;} .cn-chips .qchip{min-height:46px;padding:0 14px;font-size:15px;} .cn-chips .qchip.sel{background:var(--ac);color:#fff;border-color:var(--ac);}
   .cn-foot{position:sticky;bottom:0;background:#f2f2f6;padding:10px 8px 14px;} .cn-d{font-weight:800;} .cn-d.p{color:var(--ok);} .cn-d.n{color:var(--er);}
+  .fi-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 8px;} .fi-2 .pd-in{min-height:56px;font-size:18px;} select.pd-in{background:#fff;}
+  .fi-prev{margin:12px 8px 0;background:#e8f5ee;border-radius:14px;padding:12px 14px;font-size:15px;color:var(--mu);} .fi-prev b{display:block;font-size:18px;color:var(--black);margin-top:2px;}
   .fi-lbl{font-size:13px;font-weight:700;color:var(--mu);margin:14px 8px 6px;text-transform:uppercase;letter-spacing:.04em;}
   .ist-e.ok{background:var(--okbg);color:var(--ok);} .ist-e.ag{background:var(--erbg);color:var(--er);} .ist-e.sn{background:var(--s2);color:var(--mu);}
   @media (max-width:520px){.ist-e{width:auto;font-size:12px;padding:4px 8px;}.ist-q{font-size:18px;}.ist-head .h-e{display:none;}}
@@ -3041,7 +3043,7 @@ let CAT=[];
 const subDe=sec=>/^mercado$/i.test(sec)?'mercado':/^facility$/i.test(sec)?'facility':/^proveedores$/i.test(sec)?'proveedores':'bodega';
 function propios(){const lc=dispositivo&&LOCAL_CODE[dispositivo.local];if(!lc)return [];return Object.keys(OVR).filter(id=>OVR[id]&&OVR[id].custom&&(OVR[id].local||'la_victoria')===lc).map(id=>{const o=OVR[id];return {id,nombre:o.nombre||'(sin nombre)',cant:o.cant>0?o.cant:1,resto:o.resto||'',categoria:o.categoria||'cocina',seccion:o.seccion||'Bodega',subcategoria:subDe(o.seccion||'Bodega'),_custom:true};});}
 const ordDe=p=>{const o=OVR[p.id];return o&&typeof o.orden==='number'?o.orden:p._i;};
-function aplicarOvr(){CAT_TODOS=CAT_BASE.concat(propios()).map((p,_i)=>{p={...p,_i};const o=OVR[p.id]||{};const q={...p,nombre:o.nombre||p.nombre,cant:(o.cant>0?o.cant:p.cant),resto:(o.resto!==undefined?o.resto:p.resto),foto:o.foto||'',oculto:!!o.oculto,minimo:(o.minimo>0?o.minimo:0),categoria:o.categoria||p.categoria,seccion:o.seccion||p.seccion};q.subcategoria=subDe(q.seccion);q.unidad_medida=unidadDe(q);return q;}).sort((a,b)=>ordDe(a)-ordDe(b)||a._i-b._i);CAT=CAT_TODOS.filter(p=>!p.oculto);}
+function aplicarOvr(){CAT_TODOS=CAT_BASE.concat(propios()).map((p,_i)=>{p={...p,_i};const o=OVR[p.id]||{};const q={...p,nombre:o.nombre||p.nombre,cant:(o.cant>0?o.cant:p.cant),resto:(o.resto!==undefined?o.resto:p.resto),pres:o.pres||'',pcant:(o.pcant>0?o.pcant:0),punid:o.punid||'',foto:o.foto||'',oculto:!!o.oculto,minimo:(o.minimo>0?o.minimo:0),categoria:o.categoria||p.categoria,seccion:o.seccion||p.seccion};q.subcategoria=subDe(q.seccion);q.unidad_medida=unidadDe(q);return q;}).sort((a,b)=>ordDe(a)-ordDe(b)||a._i-b._i);CAT=CAT_TODOS.filter(p=>!p.oculto);}
 let CAT_TODOS=[];
 aplicarOvr();
 const AREAS_BASE=[['cocina','🍳 Cocina'],['cafetería','🧋 Cafetería'],['panadería producción','🥐 Panadería producción'],['limpieza','🧹 Limpieza']];
@@ -3841,6 +3843,19 @@ let invFiltro='todos',invSQ='';
 // Inventario de un área = solo lo que se pide/recibe. Los productos que se registran en Producción (panes) viven en la pestaña Horneado.
 function invItems(area){ return CAT.filter(p=>enArea(p,area)); }
 function invProdIds(area){ const est=AREAS_EST.find(e=>estKey(e)===estKey(area)); return new Set((est&&window.PRODREG?PRODREG.productos(est):[]).map(p=>p.id)); }
+const PRES_OPC=['A granel','Unidad','Paquete','Caja','Botella','Saco','Funda','Cubeta','Porción','Bandeja','Rollo','Bidón'];
+const PRES_PL={'Unidad':'unidades','Paquete':'paquetes','Caja':'cajas','Botella':'botellas','Saco':'sacos','Funda':'fundas','Cubeta':'cubetas','Porción':'porciones','Bandeja':'bandejas','Rollo':'rollos','Bidón':'bidones'};
+const UNI_OPC=['unidades','g','kg','lb','L','galón'];
+function fiParse(r){   // "× 45 g" → {c:'45',u:'g'}
+  const m=String(r||'').trim().match(/^(?:[x×]\s*)?([\d.,]+)\s*(.*)$/i);let c='',u=String(r||'').replace(/^[x×]\s*/i,'').trim();
+  if(m){c=m[1].replace(',','.');u=m[2].trim();}
+  const l=u.toLowerCase(),map={uds:'unidades',ud:'unidades',unidad:'unidades',unidades:'unidades',g:'g',gr:'g',kg:'kg',lb:'lb',libra:'lb',libras:'lb',l:'L',lt:'L',litro:'L',litros:'L',galon:'galón','galón':'galón',galones:'galón'};
+  return {c,u:map[l]||(u||'')};
+}
+const fiResto=(pres,c,u)=>{c=parseFloat(String(c).replace(',','.'));return (c>0&&u)?'× '+fmtN(c)+' '+u:(u||'');};
+function invUni(p){const x=CAT_TODOS.find(c=>c.id===p.id);
+  if(x&&x.pres){const pl=PRES_PL[x.pres]||'',q=(x.pcant>0&&x.punid)?fmtN(x.pcant)+' '+x.punid:(x.punid||'');return x.pres==='A granel'?(q||x.punid||''):(pl+(q?' × '+q:''));}
+  return p.unidad_medida||'';}
 const invOculto=pid=>CAT_TODOS.some(x=>x.oculto&&(x.id===pid||cnPid(x)===pid));
 const stockDe=(area,p)=>invStock[estKey(area)+'__'+(p._prod?p.pid:p.id)];
 function renderStock(){
@@ -3851,7 +3866,7 @@ function renderStock(){
   const ek=estKey(invCat),conocidos=new Set(todos.map(p=>ek+'__'+(p._prod?p.pid:p.id)));
   const delProd=invProdIds(invCat);
   Object.keys(invStockM).forEach(k=>{if(k.indexOf(ek+'__')===0&&!conocidos.has(k)&&!delProd.has(invStockM[k].pid)&&!invOculto(invStockM[k].pid)){const m=invStockM[k];todos.push({id:m.pid,nombre:m.nombre,unidad_medida:m.unidad,categoria:invCat});}});
-  const fila=p=>{const k=estKey(p.categoria)+'__'+(p._prod?p.pid:p.id),m=invStockM[k]||{};return {p,st:stockDe(p.categoria,p),t:invStockT[k],prov:!!m.prov,provNom:m.provNom||''};};
+  const fila=p=>{const k=estKey(p.categoria)+'__'+(p._prod?p.pid:p.id),m=invStockM[k]||{};return {p,st:stockDe(p.categoria,p),t:invStockT[k],prov:!!m.prov};};
   const all=todos.map(fila).sort((a,b)=>sinAc(a.p.nombre).localeCompare(sinAc(b.p.nombre)));
   const ago=all.filter(x=>x.st!==undefined&&x.st<=0).length,sin=all.filter(x=>x.st===undefined).length;
   let l=all.filter(x=>!q||sinAc(x.p.nombre).includes(q));
@@ -3866,11 +3881,11 @@ function renderStock(){
     `<button class="ist-chip" data-f="conteo">📋 Conteo</button>`;
   $('ist-cnt').textContent=`${areaNombre(invCat)} · ${l.length} producto${l.length===1?'':'s'}`;
   $('ist-list').innerHTML=l.length?`<div class="ist-head"><span style="flex:1">Producto</span><span>Stock actual</span><span class="h-e" style="width:92px;text-align:center">Estado</span></div>`+
-    l.map(x=>{const p=x.p,st=x.st,u=p.unidad_medida||'';
+    l.map(x=>{const p=x.p,st=x.st,u=invUni(p);
       const mn=(CAT_TODOS.find(c=>c.id===p.id)||{}).minimo||0;
       const est=st===undefined?['sn','Sin conteo']:st<=0?['ag','Agotado']:(mn>0&&st<=mn)?['bj','Bajo']:['ok','En stock'];
       return `<div class="ist-row" data-id="${esc(p.id)}"><div class="th">${p.foto?`<img src="${esc(p.foto)}" alt="">`:`<span style="font-weight:800;font-size:15px;color:var(--mu)">${esc(iniciales(p.nombre))}</span>`}</div>
-        <div class="ist-n">${esc(p.nombre)}<small>${esc(u)}${p.seccion?' · '+esc(p.seccion):''}${x.prov?' · 📦 '+esc(x.provNom||'Proveedor'):''}${x.t?' · act. '+esc(fechaTxt(x.t)):''}</small></div>
+        <div class="ist-n">${esc(p.nombre)}<small>${esc(u)}${p.seccion?' · '+esc(p.seccion):''}${x.t?' · act. '+esc(fechaTxt(x.t)):''}</small></div>
         <div class="ist-q">${st===undefined?'—':fmtN(st)}<small>${st===undefined?'':esc(u)}</small></div><span class="ist-e ${est[0]}">${est[1]}</span><span style="color:var(--mu);font-size:20px">›</span></div>`;}).join(''):
     `<div class="vacio">${invFiltro==='prov'&&!nProv?'Aún no se ha recibido nada de proveedores en esta área.':all.length?'Sin resultados.':'No hay productos en esta área todavía.'}</div>`;
 }
@@ -3879,19 +3894,24 @@ let fiId=null,fiSec='',fiNueva=false,fiForzar=false;
 const fiProd=()=>CAT_TODOS.find(x=>x.id===fiId);
 function fiPintar(){
   const p=fiProd();if(!p||!$('fi').classList.contains('open'))return;
-  const ae=document.activeElement;if(!fiForzar&&ae&&ae.tagName==='INPUT'&&$('fi-body').contains(ae))return;   // no redibujar mientras escribe
+  const ae=document.activeElement;if(!fiForzar&&ae&&(ae.tagName==='INPUT'||ae.tagName==='SELECT')&&$('fi-body').contains(ae))return;   // no redibujar mientras escribe
   fiForzar=false;
   const keep={c:($('fi-cant')||{}).value,n:($('fi-nom')||{}).value,r:($('fi-res')||{}).value,m:($('fi-min')||{}).value};
   const st=stockDe(p.categoria,p),u=p.unidad_medida||'';
   $('fi-title').textContent=p.nombre;$('fi-sub').textContent=areaNombre(p.categoria);
+  const pr=($('fi-pres')||{}).value,pc=($('fi-pc')||{}).value,pu=($('fi-uni')||{}).value,pa=fiParse(p.resto);
+  const fp=(pr!==undefined&&$('fi-pres'))?{pres:pr,c:pc,u:pu}:{pres:p.pres||'',c:p.pcant>0?String(p.pcant):(p.punid?'':pa.c),u:p.punid||pa.u};
   const secs=secList().slice();if(fiSec&&secs.indexOf(fiSec)<0&&fiSec!=='Sin categoría')secs.push(fiSec);
   $('fi-body').innerHTML=`<div class="fi-h"><div class="th">${p.foto?`<img src="${esc(p.foto)}" alt="">`:`<span style="font-weight:800;font-size:22px;color:var(--mu)">${esc(iniciales(p.nombre))}</span>`}</div>
     <div><button class="bt ac" data-fi="foto" style="min-height:44px">Cambiar foto</button></div></div>
    <div class="fi-big">${st===undefined?'—':fmtN(st)} <small>${esc(u)}</small></div>
    <div class="pd-hint">El stock lo mueven Recepción, Despacho y Producción. Aquí no se edita.</div>
    <div class="fi-lbl">Nombre del producto</div><input class="pd-in" id="fi-nom" value="${esc(keep.n!==undefined?keep.n:p.nombre)}" maxlength="60" autocomplete="off">
+   <div class="fi-lbl">Presentación</div><select class="pd-in" id="fi-pres"><option value="">Elegir…</option>${PRES_OPC.map(x=>`<option ${x===fp.pres?'selected':''}>${x}</option>`).join('')}</select>
+   <div class="fi-2"><div><div class="fi-lbl" style="margin-left:0">Cantidad</div><input class="pd-in" id="fi-pc" inputmode="decimal" value="${esc(fp.c)}" placeholder="Ej. 45" autocomplete="off"></div>
+   <div><div class="fi-lbl" style="margin-left:0">Unidad</div><select class="pd-in" id="fi-uni"><option value="">Elegir…</option>${(UNI_OPC.indexOf(fp.u)<0&&fp.u?UNI_OPC.concat([fp.u]):UNI_OPC).map(x=>`<option ${x===fp.u?'selected':''}>${esc(x)}</option>`).join('')}</select></div></div>
+   <div class="fi-prev" id="fi-prev"></div>
    <div class="fi-lbl">Cantidad habitual de pedido</div><input class="pd-in" id="fi-cant" inputmode="decimal" value="${esc(keep.c!==undefined?keep.c:(p.cant||''))}" autocomplete="off">
-   <div class="fi-lbl">Presentación / unidad (cómo viene)</div><input class="pd-in" id="fi-res" value="${esc(keep.r!==undefined?keep.r:(p.resto||''))}" placeholder="Ej. × 1 lb, × 1 kg, caja" autocomplete="off">
    <div class="fi-lbl">Stock mínimo</div><input class="pd-in" id="fi-min" inputmode="decimal" value="${esc(keep.m!==undefined?keep.m:(p.minimo||''))}" placeholder="Avisa «Bajo» cuando llegue a esta cantidad" autocomplete="off">
    <div class="fi-lbl">¿En qué categoría va?</div>
    <div class="fi-grid">${secs.map(n=>`<button class="qchip ${n===fiSec?'sel':''}" data-fisec="${esc(n)}">${esc(n)}</button>`).join('')}</div>
@@ -3915,18 +3935,24 @@ async function invBorrarDef(pid,nombre,area){
 function fiAbrir(id){
   if(!CAT_TODOS.some(x=>x.id===id)){const m=Object.values(invStockM).find(x=>x.pid===id);if(!m){showToast('⚠️ Producto no encontrado');return;}
     mgrCodigo(()=>invBorrarDef(id,m.nombre,invCat));return;}
-  mgrCodigo(()=>{fiId=id;fiNueva=false;fiSec=fiProd().seccion||'';fiForzar=true;$('fi').classList.add('open');fiPintar();});
+  mgrCodigo(()=>{fiId=id;fiNueva=false;fiSec=fiProd().seccion||'';fiForzar=true;$('fi-body').innerHTML='';$('fi').classList.add('open');fiPintar();});
 }
 async function fiGuardar(){
   const p=fiProd();if(!p)return;
   const nombre=$('fi-nom').value.trim();if(!nombre){showToast('⚠️ Escribe un nombre');return;}
   const mn=parseFloat(String($('fi-min').value).replace(',','.'));
-  await pdGuardar({nombre,resto:$('fi-res').value.trim(),seccion:fiSec||p.seccion,minimo:mn>0?mn:0,cant:(parseFloat(String($('fi-cant').value).replace(',','.'))>0?parseFloat(String($('fi-cant').value).replace(',','.')):null)},fiId);
-  showToast('✅ Producto guardado');$('fi').classList.remove('open');renderStock();
+  const fpres=$('fi-pres').value,fpc=String($('fi-pc').value).replace(',','.'),fpu=$('fi-uni').value,rnew=fiResto(fpres,fpc,fpu);
+  await pdGuardar({nombre,pres:fpres,pcant:(parseFloat(fpc)>0?parseFloat(fpc):0),punid:fpu,resto:rnew||p.resto||'',seccion:fiSec||p.seccion,minimo:mn>0?mn:0,cant:(parseFloat(String($('fi-cant').value).replace(',','.'))>0?parseFloat(String($('fi-cant').value).replace(',','.')):null)},fiId);
+  showToast('✅ Producto guardado');$('fi').classList.remove('open');$('fi-body').innerHTML='';renderStock();
 }
 function fiIniciar(){
   $('ist-list').addEventListener('click',e=>{const r=e.target.closest('.ist-row[data-id]');if(r){vib();fiAbrir(r.dataset.id);}});
-  $('fi-x').addEventListener('click',()=>$('fi').classList.remove('open'));
+  const prev=()=>{const pr=$('fi-pres'),pe=$('fi-prev');if(!pr||!pe)return;const c=parseFloat(String($('fi-pc').value).replace(',','.')),u=$('fi-uni').value;
+    const q=(c>0?fmtN(c)+' ':'')+u,t=pr.value==='A granel'?(q.trim()||'—'):((PRES_PL[pr.value]||'')+(q.trim()?' × '+q.trim():''));pe.innerHTML='Resultado en inventario<b>'+esc(t||'—')+'</b>';};
+  $('fi-body').addEventListener('input',e=>{if(e.target.id==='fi-pc'||e.target.id==='fi-cant'||e.target.id==='fi-min'){const v=e.target.value.replace(/[^0-9.,]/g,'').replace(',','.');const f=v.split('.');e.target.value=f.length>2?f[0]+'.'+f.slice(1).join(''):v;}prev();});
+  $('fi-body').addEventListener('change',prev);
+  new MutationObserver(prev).observe($('fi-body'),{childList:true});
+  $('fi-x').addEventListener('click',()=>{$('fi').classList.remove('open');$('fi-body').innerHTML='';});
   $('fi-foto').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f&&fiId){await cfgSubirFoto(fiId,f);setTimeout(()=>{fiForzar=true;fiPintar();},300);}});
   $('fi-body').addEventListener('click',async e=>{
     const sc=e.target.closest('[data-fisec]');if(sc){vib();fiSec=sc.dataset.fisec;fiForzar=true;fiPintar();return;}
@@ -4105,7 +4131,7 @@ function cnIniciar(){
 }
 function iniciarStock(){
   onSnapshot(query(collection(db,'inventario_estacion'),where('local','==',LOCAL_CODE[dispositivo.local])),snap=>{
-    invStock={};invStockT={};invStockM={};snap.docs.forEach(d=>{const x=d.data(),k=(x.estacion_key||'general')+'__'+x.producto_id;invStock[k]=x.cantidad;invStockT[k]=x.actualizado;invStockM[k]={pid:x.producto_id,nombre:x.producto_nombre||x.producto_id,unidad:x.unidad_medida||'',prov:!!(x.via_proveedor||x.ultima_recepcion),provNom:x.ultimo_proveedor||''};});renderStock();
+    invStock={};invStockT={};invStockM={};snap.docs.forEach(d=>{const x=d.data(),k=(x.estacion_key||'general')+'__'+x.producto_id;invStock[k]=x.cantidad;invStockT[k]=x.actualizado;invStockM[k]={pid:x.producto_id,nombre:x.producto_nombre||x.producto_id,unidad:x.unidad_medida||'',prov:!!(x.via_proveedor||x.ultima_recepcion)};});renderStock();
   },err=>console.error('inventario_estacion',err));
   cnIniciarSub();
 }
