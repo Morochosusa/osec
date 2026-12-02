@@ -277,6 +277,13 @@
   .ist-n{flex:1;min-width:0;font-size:16px;font-weight:600;line-height:1.25;word-break:break-word;}
   .ist-n small{display:block;font-weight:500;color:var(--mu);font-size:13px;margin-top:2px;}
   .ist-q{width:190px;flex:none;text-align:left;font-size:21px;font-weight:800;white-space:nowrap;} .ist-q small{font-size:14px;font-weight:500;color:var(--mu);margin-left:6px;}
+  @media (max-width:699px){
+    #ist-list .ist-row{display:grid;grid-template-columns:52px 1fr auto;grid-template-areas:"th n go" "th q e";gap:2px 12px;align-items:center;padding:12px 14px;}
+    #ist-list .ist-row .th{grid-area:th;align-self:start;} #ist-list .ist-n{grid-area:n;font-size:16px;} #ist-list .ist-go{grid-area:go;align-self:start;}
+    #ist-list .ist-q{grid-area:q;text-align:left;width:auto;min-width:0;font-size:19px;} #ist-list .ist-q small{display:inline;margin-left:6px;font-size:14px;}
+    #ist-list .ist-e{grid-area:e;justify-self:end;} #ist-list .ist-head .h-q,#ist-list .ist-head .h-e,#ist-list .ist-head .h-g{display:none;}
+    #ist-list .ist-head .h-th{display:block;width:52px;}
+  }
   .cn-row .ist-q{width:auto;min-width:70px;text-align:right;} .cn-row .ist-q small{display:block;margin:0;font-size:12px;}
   .ist-c{width:140px;flex:none;font-size:15px;color:var(--black);} .ist-go{width:16px;flex:none;color:var(--mu);font-size:20px;text-align:center;} .ist-head .h-th{width:52px;flex:none;} .ist-head .h-q{width:190px;flex:none;} .ist-head .h-c{width:140px;flex:none;} .ist-head .h-g{width:16px;flex:none;} .nar{display:none;}
   @media (max-width:699px){#inv-stock .ist-filtros{flex-wrap:nowrap;gap:6px;}#inv-stock .ist-filtros select{flex:1 1 0;min-width:0;max-width:none;padding:0 8px;font-size:14px;}#inv-stock .ist-filtros .ist-conteo{padding:0 10px;font-size:14px;white-space:nowrap;} .ist-chip{padding:0 12px;font-size:14px;min-height:38px;} .ist-c,.ist-head .h-c,.ist-head .h-th{display:none;} .nar{display:inline;} .ist-q{width:auto;min-width:64px;text-align:right;font-size:19px;}.ist-q small{display:block;margin:0;font-size:12px;} .ist-head .h-q{width:auto;min-width:64px;text-align:right;}}
@@ -4018,7 +4025,7 @@ function fiIniciar(){
 // ═══════════════════════════════════════════════
 // CONTEO FÍSICO (a ciegas · motivo por diferencia · aprobación con PIN). Contar NO cambia el stock: solo al aprobar.
 // ═══════════════════════════════════════════════
-const CN_MOT=['Merma','Error de registro','Pérdida','Otro'];
+const CN_MOT=['Inventario inicial','Merma','Error de registro','Pérdida','Otro'];
 const CN_ENC=['Erika Tepan','Patricia Nievez'];
 const CN_APR=[{id:'erika',nombre:'Erika Tepan',rol:'Manager',pin:''},{id:'patricia',nombre:'Patricia Nievez',rol:'Manager',pin:''},{id:'meliton',nombre:'Melitón Morocho',rol:'Supervisor',pin:''}];
 const CN_EST={en_progreso:'Contando',contado:'Falta enviar a aprobación',por_aprobar:'Por aprobar',ajustado:'Ajustado ✓',sin_ajuste:'Cerrado sin ajustes'};
@@ -4089,7 +4096,8 @@ function cnPintar(){
   }else if(c&&v==='motivos'){
     $('cn-title').textContent='Diferencias';$('cn-sub').textContent=c.alcance_nombre||'';
     const df=cnDiffs(c),L=c.lineas||{},falt=df.filter(p=>{const l=L[p.id];return !l.mot||(l.mot==='Otro'&&!(l.razon||'').trim());}).length;
-    b.innerHTML=(df.length?`<div class="pd-hint" style="margin:0 8px 10px">Cada producto con diferencia necesita un motivo.</div>`:`<div class="cn-card"><div class="t">✅ Sin diferencias<small>Todo lo contado coincide con el sistema.</small></div></div>`)+
+    b.innerHTML=(df.length?`<div class="pd-hint" style="margin:0 8px 10px">Estos productos tienen una <b>diferencia</b> entre lo que contó el empleado y lo que decía el sistema. Elige el motivo de cada uno. Si es el primer conteo y el sistema estaba en 0, usa «Inventario inicial».</div>
+       ${falt>1?`<div class="fi-lbl" style="margin-top:0">Poner el mismo motivo a los ${falt} que faltan</div><div class="cn-chips">${CN_MOT.filter(m=>m!=='Otro').map(m=>`<button class="qchip" data-cnall="${esc(m)}">${m}</button>`).join('')}</div>`:''}`:`<div class="cn-card"><div class="t">✅ Sin diferencias<small>Todo lo contado coincide con el sistema.</small></div></div>`)+
      df.map(p=>{const l=L[p.id],d=cnDif(l);return `<div class="cn-card" style="display:block"><div style="display:flex;gap:10px"><div class="t">${esc(p.nombre)}<small>Contado ${fmtN(l.c)} · Sistema ${fmtN(l.s||0)} ${esc(p.unidad)}</small></div><span class="cn-d ${d>0?'p':'n'}">${d>0?'+':''}${fmtN(d)}</span></div>
        <div class="cn-chips" style="margin:8px 0 0">${CN_MOT.map(m=>`<button class="qchip ${l.mot===m?'sel':''}" data-cnm="${esc(p.id)}|${esc(m)}">${m}</button>`).join('')}</div>
        ${l.mot==='Otro'?`<input class="pd-in" data-cnr="${esc(p.id)}" value="${esc(l.razon||'')}" placeholder="Escribe la razón" style="margin-top:8px;min-height:48px;font-size:17px" maxlength="120">`:''}</div>`;}).join('')+
@@ -4147,6 +4155,7 @@ function cnIniciar(){
       openKeypad(p.nombre+(p.pres?' · '+p.pres:''),l&&typeof l.c==='number'?l.c:'',v=>{
         const ek=c.area,linea={c:v,s:invStock[ek+'__'+id]||0,ms:Date.now(),por:c.creado_por};
         c.lineas=c.lineas||{};c.lineas[id]={...(c.lineas[id]||{}),...linea};cnGuardar(c.id,{lineas:{[id]:linea}});cnPintar();},p.unidad);return;}
+    if((x=t.closest('[data-cnall]'))&&c){const m=x.dataset.cnall,up={};cnDiffs(c).forEach(q=>{const l=c.lineas[q.id];if(!l.mot){l.mot=m;up[q.id]={mot:m};}});cnGuardar(c.id,{lineas:up});cnPintar();return;}
     if((x=t.closest('[data-cnm]'))&&c){const [id,m]=x.dataset.cnm.split('|');c.lineas[id].mot=m;cnGuardar(c.id,{lineas:{[id]:{mot:m}}});cnPintar();return;}
     if((x=t.closest('[data-cnj]'))&&c){const [id,v]=x.dataset.cnj.split('|');c.lineas[id].aj=v==='1';cnGuardar(c.id,{lineas:{[id]:{aj:v==='1'}}});cnPintar();return;}
     if((x=t.closest('[data-cnpin]'))){const id=x.dataset.cnpin,ap=cnCfg.aprobadores.find(a=>a.id===id);if(!ap)return;
