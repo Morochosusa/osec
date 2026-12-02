@@ -3841,6 +3841,7 @@ let invFiltro='todos',invSQ='';
 // Inventario de un área = solo lo que se pide/recibe. Los productos que se registran en Producción (panes) viven en la pestaña Horneado.
 function invItems(area){ return CAT.filter(p=>enArea(p,area)); }
 function invProdIds(area){ const est=AREAS_EST.find(e=>estKey(e)===estKey(area)); return new Set((est&&window.PRODREG?PRODREG.productos(est):[]).map(p=>p.id)); }
+const invOculto=pid=>CAT_TODOS.some(x=>x.oculto&&(x.id===pid||cnPid(x)===pid));
 const stockDe=(area,p)=>invStock[estKey(area)+'__'+(p._prod?p.pid:p.id)];
 function renderStock(){
   if(!$('ist-list'))return;
@@ -3849,7 +3850,7 @@ function renderStock(){
   // lo recibido o contado que ya no está en la lista de pedido del área (ej. producto retirado) también se ve
   const ek=estKey(invCat),conocidos=new Set(todos.map(p=>ek+'__'+(p._prod?p.pid:p.id)));
   const delProd=invProdIds(invCat);
-  Object.keys(invStockM).forEach(k=>{if(k.indexOf(ek+'__')===0&&!conocidos.has(k)&&!delProd.has(invStockM[k].pid)){const m=invStockM[k];todos.push({id:m.pid,nombre:m.nombre,unidad_medida:m.unidad,categoria:invCat});}});
+  Object.keys(invStockM).forEach(k=>{if(k.indexOf(ek+'__')===0&&!conocidos.has(k)&&!delProd.has(invStockM[k].pid)&&!invOculto(invStockM[k].pid)){const m=invStockM[k];todos.push({id:m.pid,nombre:m.nombre,unidad_medida:m.unidad,categoria:invCat});}});
   const fila=p=>{const k=estKey(p.categoria)+'__'+(p._prod?p.pid:p.id),m=invStockM[k]||{};return {p,st:stockDe(p.categoria,p),t:invStockT[k],prov:!!m.prov,provNom:m.provNom||''};};
   const all=todos.map(fila).sort((a,b)=>sinAc(a.p.nombre).localeCompare(sinAc(b.p.nombre)));
   const ago=all.filter(x=>x.st!==undefined&&x.st<=0).length,sin=all.filter(x=>x.st===undefined).length;
@@ -3895,10 +3896,22 @@ function fiPintar(){
    <div class="fi-grid" style="margin-top:8px"><button class="qchip" data-fi="nueva">+ Nueva categoría</button><button class="qchip" data-fi="editar">✎ Editar categorías</button>
     <button class="qchip" data-fisec="Sin categoría" style="grid-column:1/-1">Quitar categoría</button></div>
    <button class="bt ac" data-fi="guardar" style="margin:18px 8px 0;width:calc(100% - 16px);min-height:56px;font-size:18px">Guardar</button>
-   <button class="bt" data-fi="elim" style="margin:10px 8px 24px;width:calc(100% - 16px);min-height:48px;color:var(--er)">🗑 Eliminar producto</button>`;
+   <button class="bt" data-fi="elim" style="margin:10px 8px 24px;width:calc(100% - 16px);min-height:48px;color:var(--er)">🗑 Eliminar producto (permanente)</button>`;
+}
+async function invBorrarDef(pid,nombre,area){
+  if(!confirm('¿Eliminar "'+nombre+'" de forma permanente?\nSe quita de la lista de pedido y de este inventario, y se borra su stock.'))return;
+  const code=cnCode(),ek=estKey(area);
+  try{
+    const base=CAT_TODOS.find(x=>x.id===pid);
+    if(base){delete pedItems[pid];guardarBorrador();OVR[pid]={...(OVR[pid]||{}),oculto:true};aplicarOvr();await setDoc(doc(db,'productos_ajustes',pid),{oculto:true},{merge:true});catSync(pid,true);}
+    await deleteDoc(doc(db,'inventario_estacion',`${code}__${ek}__${pid}`));
+    delete invStock[ek+'__'+pid];delete invStockM[ek+'__'+pid];delete invStockT[ek+'__'+pid];
+    vib(30);showToast('🗑 Producto eliminado');renderPedido();renderStock();
+  }catch(e){console.error(e);showToast('❌ No se pudo eliminar');}
 }
 function fiAbrir(id){
-  if(!CAT_TODOS.some(x=>x.id===id)){showToast('⚠️ Este producto no está en la lista de pedido');return;}
+  if(!CAT_TODOS.some(x=>x.id===id)){const m=Object.values(invStockM).find(x=>x.pid===id);if(!m){showToast('⚠️ Producto no encontrado');return;}
+    mgrCodigo(()=>invBorrarDef(id,m.nombre,invCat));return;}
   mgrCodigo(()=>{fiId=id;fiNueva=false;fiSec=fiProd().seccion||'';$('fi').classList.add('open');fiPintar();});
 }
 async function fiGuardar(){
@@ -3923,7 +3936,7 @@ function fiIniciar(){
       if(!ex){AREAS_CFG.secs=(AREAS_CFG.secs||[]).concat([nn]);AREAS_CFG.secsOcultas=(AREAS_CFG.secsOcultas||[]).filter(x=>sinAc(x)!==sinAc(nn));await lsGuardarCfg('Categoría creada');}
       fiSec=ex||nn;fiNueva=false;fiPintar();return;}
     if(a==='guardar'){fiGuardar();return;}
-    if(a==='elim'){$('fi').classList.remove('open');prodEliminar(fiId);return;}
+    if(a==='elim'){const p=fiProd();$('fi').classList.remove('open');if(p)invBorrarDef(p.id,p.nombre,p.categoria);return;}
   });
 }
 // ═══════════════════════════════════════════════
@@ -3941,7 +3954,7 @@ function cnProductos(area){
   const ek=estKey(area),out=[],vis=new Set();
   invItems(area).forEach(p=>{const pid=cnPid(p);vis.add(pid);out.push({id:pid,nombre:p.nombre,unidad:p.unidad_medida||'',pres:p.resto||'',seccion:p.seccion||'Sin categoría'});});
   const dp=invProdIds(area);
-  Object.keys(invStockM).forEach(k=>{const m=invStockM[k];if(k.indexOf(ek+'__')===0&&!vis.has(m.pid)&&!dp.has(m.pid))out.push({id:m.pid,nombre:m.nombre,unidad:m.unidad,pres:'',seccion:'Sin categoría'});});
+  Object.keys(invStockM).forEach(k=>{const m=invStockM[k];if(k.indexOf(ek+'__')===0&&!vis.has(m.pid)&&!dp.has(m.pid)&&!invOculto(m.pid))out.push({id:m.pid,nombre:m.nombre,unidad:m.unidad,pres:'',seccion:'Sin categoría'});});
   return out.sort((a,b)=>sinAc(a.nombre).localeCompare(sinAc(b.nombre)));
 }
 const cnDif=l=>(l&&typeof l.c==='number')?Math.round((l.c-(l.s||0))*100)/100:0;
