@@ -3875,11 +3875,13 @@ function renderStock(){
     `<div class="vacio">${invFiltro==='prov'&&!nProv?'Aún no se ha recibido nada de proveedores en esta área.':all.length?'Sin resultados.':'No hay productos en esta área todavía.'}</div>`;
 }
 // ── Ficha de producto (toca un producto del inventario): nombre, presentación, categoría, stock mínimo
-let fiId=null,fiSec='',fiNueva=false;
+let fiId=null,fiSec='',fiNueva=false,fiForzar=false;
 const fiProd=()=>CAT_TODOS.find(x=>x.id===fiId);
 function fiPintar(){
   const p=fiProd();if(!p||!$('fi').classList.contains('open'))return;
-  const keep={n:($('fi-nom')||{}).value,r:($('fi-res')||{}).value,m:($('fi-min')||{}).value};
+  const ae=document.activeElement;if(!fiForzar&&ae&&ae.tagName==='INPUT'&&$('fi-body').contains(ae))return;   // no redibujar mientras escribe
+  fiForzar=false;
+  const keep={c:($('fi-cant')||{}).value,n:($('fi-nom')||{}).value,r:($('fi-res')||{}).value,m:($('fi-min')||{}).value};
   const st=stockDe(p.categoria,p),u=p.unidad_medida||'';
   $('fi-title').textContent=p.nombre;$('fi-sub').textContent=areaNombre(p.categoria);
   const secs=secList().slice();if(fiSec&&secs.indexOf(fiSec)<0&&fiSec!=='Sin categoría')secs.push(fiSec);
@@ -3888,7 +3890,8 @@ function fiPintar(){
    <div class="fi-big">${st===undefined?'—':fmtN(st)} <small>${esc(u)}</small></div>
    <div class="pd-hint">El stock lo mueven Recepción, Despacho y Producción. Aquí no se edita.</div>
    <div class="fi-lbl">Nombre del producto</div><input class="pd-in" id="fi-nom" value="${esc(keep.n!==undefined?keep.n:p.nombre)}" maxlength="60" autocomplete="off">
-   <div class="fi-lbl">Presentación (cómo viene)</div><input class="pd-in" id="fi-res" value="${esc(keep.r!==undefined?keep.r:(p.resto||''))}" placeholder="Ej. × 1 lb, × 1 kg, caja" autocomplete="off">
+   <div class="fi-lbl">Cantidad habitual de pedido</div><input class="pd-in" id="fi-cant" inputmode="decimal" value="${esc(keep.c!==undefined?keep.c:(p.cant||''))}" autocomplete="off">
+   <div class="fi-lbl">Presentación / unidad (cómo viene)</div><input class="pd-in" id="fi-res" value="${esc(keep.r!==undefined?keep.r:(p.resto||''))}" placeholder="Ej. × 1 lb, × 1 kg, caja" autocomplete="off">
    <div class="fi-lbl">Stock mínimo</div><input class="pd-in" id="fi-min" inputmode="decimal" value="${esc(keep.m!==undefined?keep.m:(p.minimo||''))}" placeholder="Avisa «Bajo» cuando llegue a esta cantidad" autocomplete="off">
    <div class="fi-lbl">¿En qué categoría va?</div>
    <div class="fi-grid">${secs.map(n=>`<button class="qchip ${n===fiSec?'sel':''}" data-fisec="${esc(n)}">${esc(n)}</button>`).join('')}</div>
@@ -3912,29 +3915,29 @@ async function invBorrarDef(pid,nombre,area){
 function fiAbrir(id){
   if(!CAT_TODOS.some(x=>x.id===id)){const m=Object.values(invStockM).find(x=>x.pid===id);if(!m){showToast('⚠️ Producto no encontrado');return;}
     mgrCodigo(()=>invBorrarDef(id,m.nombre,invCat));return;}
-  mgrCodigo(()=>{fiId=id;fiNueva=false;fiSec=fiProd().seccion||'';$('fi').classList.add('open');fiPintar();});
+  mgrCodigo(()=>{fiId=id;fiNueva=false;fiSec=fiProd().seccion||'';fiForzar=true;$('fi').classList.add('open');fiPintar();});
 }
 async function fiGuardar(){
   const p=fiProd();if(!p)return;
   const nombre=$('fi-nom').value.trim();if(!nombre){showToast('⚠️ Escribe un nombre');return;}
   const mn=parseFloat(String($('fi-min').value).replace(',','.'));
-  await pdGuardar({nombre,resto:$('fi-res').value.trim(),seccion:fiSec||p.seccion,minimo:mn>0?mn:0},fiId);
+  await pdGuardar({nombre,resto:$('fi-res').value.trim(),seccion:fiSec||p.seccion,minimo:mn>0?mn:0,cant:(parseFloat(String($('fi-cant').value).replace(',','.'))>0?parseFloat(String($('fi-cant').value).replace(',','.')):null)},fiId);
   showToast('✅ Producto guardado');$('fi').classList.remove('open');renderStock();
 }
 function fiIniciar(){
   $('ist-list').addEventListener('click',e=>{const r=e.target.closest('.ist-row[data-id]');if(r){vib();fiAbrir(r.dataset.id);}});
   $('fi-x').addEventListener('click',()=>$('fi').classList.remove('open'));
-  $('fi-foto').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f&&fiId){await cfgSubirFoto(fiId,f);setTimeout(fiPintar,300);}});
+  $('fi-foto').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f&&fiId){await cfgSubirFoto(fiId,f);setTimeout(()=>{fiForzar=true;fiPintar();},300);}});
   $('fi-body').addEventListener('click',async e=>{
-    const sc=e.target.closest('[data-fisec]');if(sc){vib();fiSec=sc.dataset.fisec;fiPintar();return;}
+    const sc=e.target.closest('[data-fisec]');if(sc){vib();fiSec=sc.dataset.fisec;fiForzar=true;fiPintar();return;}
     const b=e.target.closest('[data-fi]');if(!b)return;const a=b.dataset.fi;
     if(a==='foto'){$('fi-foto').click();return;}
-    if(a==='nueva'){fiNueva=true;fiPintar();setTimeout(()=>{const i=$('fi-nsc');if(i)i.focus();},60);return;}
+    if(a==='nueva'){fiNueva=true;fiForzar=true;fiPintar();setTimeout(()=>{const i=$('fi-nsc');if(i)i.focus();},60);return;}
     if(a==='editar'){lsAbrir('sec');return;}
     if(a==='crear'){const nn=($('fi-nsc').value||'').trim();if(!nn){showToast('⚠️ Escribe el nombre de la categoría');return;}
       const ex=secList().find(x=>sinAc(x)===sinAc(nn));
       if(!ex){AREAS_CFG.secs=(AREAS_CFG.secs||[]).concat([nn]);AREAS_CFG.secsOcultas=(AREAS_CFG.secsOcultas||[]).filter(x=>sinAc(x)!==sinAc(nn));await lsGuardarCfg('Categoría creada');}
-      fiSec=ex||nn;fiNueva=false;fiPintar();return;}
+      fiSec=ex||nn;fiNueva=false;fiForzar=true;fiPintar();return;}
     if(a==='guardar'){fiGuardar();return;}
     if(a==='elim'){const p=fiProd();$('fi').classList.remove('open');if(p)invBorrarDef(p.id,p.nombre,p.categoria);return;}
   });
