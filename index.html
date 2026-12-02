@@ -363,7 +363,6 @@
   .mp-num{display:inline-block;background:var(--ac);color:#fff;border-radius:8px;padding:1px 9px;margin-right:6px;font-weight:800;font-size:16px;} .mp-num.sn{background:var(--s2);color:var(--mu);}
   .mp-body{margin-top:8px;border-top:2px solid var(--s2);padding-top:6px;}
   .mp-sec{background:var(--acbg);color:var(--ac);font-weight:800;font-size:14px;padding:6px 10px;border-radius:8px;margin:10px 0 2px;}
-  .mp-del{margin-top:10px;width:100%;min-height:48px;border:2px solid var(--er);background:#fff;color:var(--er);border-radius:12px;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;}
   .guia-row{display:flex;gap:8px;align-items:stretch;margin-bottom:8px;} .guia-row .guia{flex:1;margin:0;} .guia-row .rev-x{align-self:stretch;}
   .ped-tools{display:flex;gap:8px;padding:8px 10px;border-bottom:1px solid var(--bd);background:#fff;} .ped-tools{position:sticky;top:47px;z-index:4;} .ped-tools .bt{flex:1;min-height:52px;font-size:16px;}
   .ped-tools .bt.on{background:var(--er);color:#fff;border-color:var(--er);}
@@ -795,7 +794,7 @@
   #page-inventario{max-width:1100px;}
   .pan-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px;}
   .pan-card{display:flex;flex-direction:column;gap:10px;text-align:left;font-family:inherit;color:var(--black);background:#fff;border:3px solid var(--bd);border-radius:20px;padding:16px;cursor:pointer;min-height:260px;}
-  .pan-card.on{border-color:var(--ac);} .pan-card:active{transform:scale(.98);} .pan-card.mp{background:#f6f3e8;}
+  .pan-card.on{border-color:var(--ac);} .pan-card:active{transform:scale(.98);}
   .pan-ct{display:flex;align-items:center;gap:12px;} .pan-ct b{display:block;font-size:22px;} .pan-ct small{color:var(--mu);font-size:15px;} .pan-ct .tag{margin-left:auto;white-space:nowrap;}
   .pan-ic{font-size:40px;} .pan-p{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600;padding:8px 10px;border-radius:12px;background:var(--s2);} .pan-p i{color:var(--mu);font-weight:500;font-style:normal;}
   .pan-p span{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid var(--bd);font-size:14px;font-weight:800;flex-shrink:0;} .pan-p.ok{background:var(--okbg);} .pan-p.ok span{background:var(--ok);border-color:var(--ok);color:#fff;}
@@ -806,7 +805,7 @@
   .pan-step span{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--s2);flex-shrink:0;} .pan-step.act{border-color:var(--ac);background:var(--acbg);} .pan-step.done span{background:var(--ok);color:#fff;}
   .pan-row{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--bd);border-radius:14px;padding:8px 12px;margin-bottom:8px;min-height:68px;width:100%;font-family:inherit;text-align:left;color:var(--black);}
   .pan-row.hecho{border-color:var(--ok);} .pan-row.mal{border-color:var(--er);} .pan-row.anul{opacity:.5;} .pan-row.dif{border-color:var(--wn);background:var(--wnbg);}
-  button.pan-row{cursor:pointer;} .pan-row.mpr.er{border-color:var(--er);background:var(--erbg);} .pan-row.mpr.wn{border-color:var(--wn);background:var(--wnbg);}
+  button.pan-row{cursor:pointer;}
   .pan-n{flex:1;min-width:0;font-size:19px;font-weight:700;} .pan-fx{font-size:14px;color:var(--mu);font-weight:500;margin-top:2px;}
   .pan-val{min-width:120px;min-height:56px;border:2px solid var(--ac);background:#fff;border-radius:12px;font-family:inherit;font-size:22px;font-weight:800;color:var(--ac);cursor:pointer;padding:0 12px;} .pan-val small{font-size:13px;color:var(--mu);font-weight:600;}
   .pan-val.big{width:100%;min-height:68px;font-size:26px;} .pan-val.sm{min-width:0;flex:1;padding:4px 6px;display:flex;flex-direction:column;align-items:center;gap:0;min-height:60px;} .pan-val.sm b{font-size:22px;} .pan-val.sm.er{border-color:var(--er);color:var(--er);}
@@ -3764,7 +3763,7 @@ async function recAceptar(){
   if(!quien){showToast('⚠️ Elige quién recibe');return;}
   const code=LOCAL_CODE[dispositivo.local],gref=doc(db,'pedidos',g.id);
   $('rec-ok').disabled=true;
-  let original=null,agg=null,mpIds=[];
+  let original=null,agg=null;
   try{
     await runTransaction(db,async tx=>{
       const s=await tx.get(gref);
@@ -3779,7 +3778,6 @@ async function recAceptar(){
       pids.forEach(p=>{const c=CAT.find(x=>x.id===p);agg[p].ek=estKey(c?c.categoria:(agg[p].it.categoria||'general'));});   // a qué área pertenece cada producto
       const snaps=await Promise.all(pids.map(p=>tx.get(doc(db,'inventario_local',`${code}__${p}`))));   // todas las lecturas primero
       const snapsE=await Promise.all(pids.map(p=>tx.get(doc(db,'inventario_estacion',`${code}__${agg[p].ek}__${p}`))));
-      mpIds=[];
       const estado=items.some(i=>i.diferencia!==0)?'recibido_diferencias':'recibido_ok';
       tx.update(gref,{estado,fecha_recepcion:serverTimestamp(),recibido_por:quien,items});
       pids.forEach((p,k)=>{
@@ -3788,16 +3786,12 @@ async function recAceptar(){
         tx.set(doc(db,'inventario_local',`${code}__${p}`),{local:code,producto_id:p,producto_nombre:a.it.producto_nombre,unidad_medida:a.it.unidad_medida||'',
           categoria:a.it.categoria||'',subcategoria:a.it.subcategoria||'',cantidad:r2(actual+a.sum),actualizado:serverTimestamp()},{merge:true});
         tx.set(doc(db,'movimientos_inventario_local',`${g.id}__${p}`),{local:code,producto_id:p,tipo:'recepcion_despacho',cantidad:a.sum,guia_id:g.id,fecha:serverTimestamp(),por:quien});
-        // materia prima de panadería: la misma recepción alimenta ese inventario (id fijo = no se duplica)
-        const mpx=(typeof mpDe==='function')?mpDe(p,a.it.producto_nombre):null;
-        if(mpx){const mid=`rec__${g.id}__${mpx._id}`;mpIds.push(mid);
-          tx.set(doc(db,'pan_mp_mov',mid),{id:mid,local:code,local_nombre:dispositivo.local,dia:getHoy(),ts:Date.now(),fecha:serverTimestamp(),hora:new Date().toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit',hour12:true}),tipo:'entrada_recepcion',mp_id:mpx._id,nombre:mpx.nombre,codigo:mpx.codigo||'',unidad:mpx.unidad||'',unidad_recibida:a.it.unidad_medida||'',cantidad:a.sum,guia_id:g.id,por:quien,anulado:false,receta_id:null,producto_destino_id:null});}
         // inventario general de la estación (área) a la que pertenece el producto
         const actE=snapsE[k].exists()?(snapsE[k].data().cantidad||0):0;
         tx.set(doc(db,'inventario_estacion',`${code}__${a.ek}__${p}`),{local:code,estacion:areaNombre(a.ek),estacion_key:a.ek,producto_id:p,producto_nombre:a.it.producto_nombre,unidad_medida:a.it.unidad_medida||'',categoria:a.ek,cantidad:r2(actE+a.sum),actualizado:serverTimestamp()},{merge:true});
       });
     });
-    lastRec={gid:g.id,mpIds,original,agg:Object.fromEntries(Object.entries(agg).map(([k,v])=>[k,v.sum])),ek:Object.fromEntries(Object.entries(agg).map(([k,v])=>[k,v.ek]))};
+    lastRec={gid:g.id,original,agg:Object.fromEntries(Object.entries(agg).map(([k,v])=>[k,v.sum])),ek:Object.fromEntries(Object.entries(agg).map(([k,v])=>[k,v.ek]))};
     const gid=g.id;recib={};recAbierta=null;beep(988,.15);vib(40);renderRec();
     showUndo('Recepción guardada',()=>recDeshacer(gid));
     setTimeout(()=>{if(lastRec&&lastRec.gid===gid)lastRec=null;},5500);
@@ -3823,7 +3817,6 @@ async function recDeshacer(gid){
       const actual=snaps[k].exists()?(snaps[k].data().cantidad||0):0;
       tx.set(doc(db,'inventario_local',`${code}__${p}`),{cantidad:r2(actual-L.agg[p]),actualizado:serverTimestamp()},{merge:true});
       tx.delete(doc(db,'movimientos_inventario_local',`${gid}__${p}`));
-      (L.mpIds||[]).forEach(m=>tx.delete(doc(db,'pan_mp_mov',m)));
       const actE=snapsE[k].exists()?(snapsE[k].data().cantidad||0):0;
       tx.set(doc(db,'inventario_estacion',`${code}__${L.ek[p]}__${p}`),{cantidad:r2(actE-L.agg[p]),actualizado:serverTimestamp()},{merge:true});
     });
@@ -3840,12 +3833,9 @@ let invStock={},invStockT={},invStockM={};                                      
 let invModo='stock',invFiltro='todos',invSQ='';                  // vista: existencias (por defecto) o conteo
 const invDocId=()=>`${dispositivo.local}_${estKey(invCat)}_${getHoy()}`;
 // productos de un área: los del catálogo + los que se producen ahí (ej. los panes de Panadería producción)
-function invItems(area){
-  const base=CAT.filter(p=>enArea(p,area));
-  const est=AREAS_EST.find(e=>estKey(e)===estKey(area));
-  const prod=(est&&window.PRODREG?PRODREG.productos(est):[]).map(p=>({id:'pr:'+p.id,pid:p.id,nombre:p.nombre,unidad_medida:p.unidad,categoria:area,foto:p.foto,_prod:true}));
-  return base.concat(prod);
-}
+// Inventario de un área = solo lo que se pide/recibe. Los productos que se registran en Producción (panes) viven en la pestaña Horneado.
+function invItems(area){ return CAT.filter(p=>enArea(p,area)); }
+function invProdIds(area){ const est=AREAS_EST.find(e=>estKey(e)===estKey(area)); return new Set((est&&window.PRODREG?PRODREG.productos(est):[]).map(p=>p.id)); }
 const stockDe=(area,p)=>invStock[estKey(area)+'__'+(p._prod?p.pid:p.id)];
 async function invCargar(){
   invCant=invStore[invCat]=invStore[invCat]||{};
@@ -3860,25 +3850,29 @@ function renderStock(){
   const q=sinAc(invSQ),todos=invItems(invCat).slice();
   // lo recibido o contado que ya no está en la lista de pedido del área (ej. producto retirado) también se ve
   const ek=estKey(invCat),conocidos=new Set(todos.map(p=>ek+'__'+(p._prod?p.pid:p.id)));
-  Object.keys(invStockM).forEach(k=>{if(k.indexOf(ek+'__')===0&&!conocidos.has(k)){const m=invStockM[k];todos.push({id:m.pid,nombre:m.nombre,unidad_medida:m.unidad,categoria:invCat});}});
-  const fila=p=>({p,st:stockDe(p.categoria,p),t:invStockT[estKey(p.categoria)+'__'+(p._prod?p.pid:p.id)]});
+  const delProd=invProdIds(invCat);
+  Object.keys(invStockM).forEach(k=>{if(k.indexOf(ek+'__')===0&&!conocidos.has(k)&&!delProd.has(invStockM[k].pid)){const m=invStockM[k];todos.push({id:m.pid,nombre:m.nombre,unidad_medida:m.unidad,categoria:invCat});}});
+  const fila=p=>{const k=estKey(p.categoria)+'__'+(p._prod?p.pid:p.id),m=invStockM[k]||{};return {p,st:stockDe(p.categoria,p),t:invStockT[k],prov:!!m.prov,provNom:m.provNom||''};};
   const all=todos.map(fila).sort((a,b)=>sinAc(a.p.nombre).localeCompare(sinAc(b.p.nombre)));
   const ago=all.filter(x=>x.st!==undefined&&x.st<=0).length,sin=all.filter(x=>x.st===undefined).length;
   let l=all.filter(x=>!q||sinAc(x.p.nombre).includes(q));
   if(invFiltro==='agotados')l=l.filter(x=>x.st!==undefined&&x.st<=0);
   if(invFiltro==='sin')l=l.filter(x=>x.st===undefined);
+  const nProv=all.filter(x=>x.prov).length;
+  if(invFiltro==='prov')l=l.filter(x=>x.prov);
   $('ist-chips').innerHTML=`<button class="ist-chip ${invFiltro==='todos'?'sel':''}" data-f="todos">${all.length} productos</button>`+
     `<button class="ist-chip wn ${invFiltro==='agotados'?'sel':''}" data-f="agotados">${ago} agotado${ago===1?'':'s'}</button>`+
     (sin?`<button class="ist-chip ${invFiltro==='sin'?'sel':''}" data-f="sin">${sin} sin conteo</button>`:'')+
+    `<button class="ist-chip ${invFiltro==='prov'?'sel':''}" data-f="prov">📦 Proveedores · ${nProv}</button>`+
     `<button class="ist-chip" data-f="conteo">📋 Conteo</button>`;
   $('ist-cnt').textContent=`${areaNombre(invCat)} · ${l.length} producto${l.length===1?'':'s'}`;
   $('ist-list').innerHTML=l.length?`<div class="ist-head"><span style="flex:1">Producto</span><span>Stock actual</span><span class="h-e" style="width:92px;text-align:center">Estado</span></div>`+
     l.map(x=>{const p=x.p,st=x.st,u=p.unidad_medida||'';
       const est=st===undefined?['sn','Sin conteo']:st<=0?['ag','Agotado']:['ok','En stock'];
       return `<div class="ist-row"><div class="th">${p.foto?`<img src="${esc(p.foto)}" alt="">`:`<span style="font-weight:800;font-size:15px;color:var(--mu)">${esc(iniciales(p.nombre))}</span>`}</div>
-        <div class="ist-n">${esc(p.nombre)}<small>${esc(u)}${x.t?' · act. '+esc(fechaTxt(x.t)):''}</small></div>
+        <div class="ist-n">${esc(p.nombre)}<small>${esc(u)}${x.prov?' · 📦 '+esc(x.provNom||'Proveedor'):''}${x.t?' · act. '+esc(fechaTxt(x.t)):''}</small></div>
         <div class="ist-q">${st===undefined?'—':fmtN(st)}<small>${st===undefined?'':esc(u)}</small></div><span class="ist-e ${est[0]}">${est[1]}</span></div>`;}).join(''):
-    `<div class="vacio">${all.length?'Sin resultados.':'No hay productos en esta área todavía.'}</div>`;
+    `<div class="vacio">${invFiltro==='prov'&&!nProv?'Aún no se ha recibido nada de proveedores en esta área.':all.length?'Sin resultados.':'No hay productos en esta área todavía.'}</div>`;
 }
 function invVista(){const c=invModo==='conteo';$('inv-stock').style.display=c?'none':'block';$('inv-cnt').style.display=c?'block':'none';}
 function renderInv(){
@@ -3912,7 +3906,7 @@ async function invGuardar(){
 }
 function iniciarStock(){
   onSnapshot(query(collection(db,'inventario_estacion'),where('local','==',LOCAL_CODE[dispositivo.local])),snap=>{
-    invStock={};invStockT={};invStockM={};snap.docs.forEach(d=>{const x=d.data(),k=(x.estacion_key||'general')+'__'+x.producto_id;invStock[k]=x.cantidad;invStockT[k]=x.actualizado;invStockM[k]={pid:x.producto_id,nombre:x.producto_nombre||x.producto_id,unidad:x.unidad_medida||''};});renderInv();
+    invStock={};invStockT={};invStockM={};snap.docs.forEach(d=>{const x=d.data(),k=(x.estacion_key||'general')+'__'+x.producto_id;invStock[k]=x.cantidad;invStockT[k]=x.actualizado;invStockM[k]={pid:x.producto_id,nombre:x.producto_nombre||x.producto_id,unidad:x.unidad_medida||'',prov:!!(x.via_proveedor||x.ultima_recepcion),provNom:x.ultimo_proveedor||''};});renderInv();
   },err=>console.error('inventario_estacion',err));
 }
 
@@ -4122,11 +4116,11 @@ function iniciarProd(){
 // INVENTARIO · PANADERÍA (turnos mañana/tarde + materia prima)
 // Todo se guarda como MOVIMIENTOS trazables (nunca se pisa una existencia):
 //  pan_conteos (pan crudo contado)   · pan_movs (horneados / vitrina)  · pan_saldos (saldo de vitrina al cierre)
-//  pan_distrib (destino de saldos)   · pan_historial (correcciones)    · pan_mp (catálogo) · pan_mp_mov · pan_mp_conteos
+//  pan_distrib (destino de saldos)   · pan_historial (correcciones)    · pan_mp (catálogo de insumos para recetas)
 // La producción NO se duplica: se lee de registros_produccion; las bajas se leen de `bajas`.
 // ═══════════════════════════════════════════════
-const PAN={quien:'',hors:{},prueba:false,real:{},test:{},vista:'home',paso:1,mpv:'lista',d:{conteos:[],movs:[],saldos:[],dist:[],reg:[],bajas:[],mp:[],mpmov:[],mpcont:[]},v:{cnt:{},dist:{},sal:null,hor:{pid:'',q:0},mpc:{},mpo:{obs:{}},sel:''},edit:{},unsubs:[]};
-const PAN_COL={pan_conteos:'conteos',pan_movs:'movs',pan_saldos:'dist_x',pan_distrib:'dist',pan_mp:'mp',pan_mp_mov:'mpmov',pan_mp_conteos:'mpcont'};PAN_COL.pan_saldos='saldos';
+const PAN={quien:'',hors:{},prueba:false,real:{},test:{},vista:'home',paso:1,d:{conteos:[],movs:[],saldos:[],dist:[],reg:[],bajas:[],mp:[]},v:{cnt:{},dist:{},sal:null,hor:{pid:'',q:0}},edit:{},unsubs:[]};
+const PAN_COL={pan_conteos:'conteos',pan_movs:'movs',pan_saldos:'dist_x',pan_distrib:'dist',pan_mp:'mp'};PAN_COL.pan_saldos='saldos';
 function panMerge(){Object.values(PAN_COL).forEach(k=>{const t=PAN.test[k]||{};PAN.d[k]=(PAN.real[k]||[]).filter(x=>!(x._id in t)).concat(Object.values(t));});}
 function pSet(ref,data,opt){   // en MODO PRUEBA nada llega a Firestore: se practica solo en esta pantalla
   if(!PAN.prueba)return setDoc(ref,data,opt);
@@ -4157,7 +4151,7 @@ function panSuscribir(){
   const por=(col,key,rango)=>onSnapshot(rango?query(collection(db,col),where('dia','>=',desde)):query(collection(db,col),where('local','==',code)),
     s=>{PAN.real[key]=s.docs.map(d=>({_id:d.id,...d.data()})).filter(x=>x.local===code||x.local===dispositivo.local||!x.local);panMerge();if(key==='mp'&&window.PRODREG&&PRODREG.setMP)PRODREG.setMP(PAN.real.mp.filter(x=>x.activo!==false));panPintarSiVisible();},e=>console.error(col,e));
   PAN.unsubs=[por('pan_conteos','conteos',1),por('pan_movs','movs',1),por('pan_saldos','saldos',1),por('pan_distrib','dist',1),
-    por('pan_mp','mp'),por('pan_mp_mov','mpmov'),por('pan_mp_conteos','mpcont'),
+    por('pan_mp','mp'),
     onSnapshot(query(collection(db,'registros_produccion'),where('dia','>=',desde)),s=>{PAN.d.reg=s.docs.map(d=>d.data()).filter(r=>r.local===code&&estKey(r.area||r.op)===estKey(PAN_AREA));panPintarSiVisible();},e=>console.error('reg',e)),
     onSnapshot(query(collection(db,'bajas'),where('fecha','>=',new Date(Date.now()-8*864e5))),s=>{PAN.d.bajas=s.docs.map(d=>{const x=d.data();return {...x,_id:d.id,ts:x.fecha&&x.fecha.toMillis?x.fecha.toMillis():Date.now()};}).filter(b=>b.local===dispositivo.local&&estKey(b.estacion).startsWith('panaderia'));panPintarSiVisible();},e=>console.error('bajas',e))];
 }
@@ -4183,17 +4177,13 @@ function panEstado(t){
 }
 // ── MP ──
 const mpActivos=()=>PAN.d.mp.filter(m=>m.activo!==false).sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
-const mpCant=m=>panSum(PAN.d.mpmov,x=>x.mp_id===m._id&&!x.anulado,x=>x.cantidad);
-const mpUlt=m=>PAN.d.mpmov.filter(x=>x.mp_id===m._id&&!x.anulado).reduce((t,x)=>Math.max(t,x.ts||0),0);
-function mpEstado(m){const c=mpCant(m),mi=Number(m.minimo)||0;return c<=0?['Agotado','er']:(mi>0&&c<=mi?['Bajo stock','wn']:['Disponible','ok']);}
 const mpDe=(pid,nombre)=>mpActivos().find(m=>(m.producto_id&&m.producto_id===pid)||panNorm(m.nombre)===panNorm(nombre));
 const fHoraDia=ts=>{try{return new Date(ts).toLocaleString('es-EC',{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true});}catch(e){return '';}};
-const MP_BASE=[['Harina de trigo','kg'],['Azúcar','kg'],['Huevos','unidades'],['Queso','kg'],['Levadura','kg'],['Mantequilla','kg']];
 // ── vistas ──
 function renderPan(){
   const r=$('pan-root');if(!r||!dispositivo)return;
   const v=PAN.vista;let h=(PAN.prueba?`<div class="pan-prueba">🧪 MODO PRUEBA · nada se guarda de verdad. Al apagarlo se borra todo lo practicado.</div>`:'')+`<div style="display:flex;justify-content:flex-end"><button class="qchip ${PAN.prueba?'sel':''}" data-a="prueba" style="min-height:40px">🧪 Modo prueba: ${PAN.prueba?'ENCENDIDO':'apagado'}</button></div>`;
-  if(v==='home')h+=panHome();else{h+=`<button class="bt" data-a="home" style="margin:8px 0 12px">‹ Panadería</button>`+(v==='mp'?panMP():v==='disp'?panDisp():v==='ajuste'?panAjuste():(v==='sorpresa'||v==='base')?panConteo(v):panTurno(v));}
+  if(v==='home')h+=panHome();else{h+=`<button class="bt" data-a="home" style="margin:8px 0 12px">‹ Horneado</button>`+(v==='disp'?panDisp():v==='ajuste'?panAjuste():(v==='sorpresa'||v==='base')?panConteo(v):panTurno(v));}
   r.innerHTML=h;
 }
 function panHome(){
@@ -4201,11 +4191,8 @@ function panHome(){
     const nom=t==='manana'?['Distribución de saldos anteriores','Registro de horneados']:['Registro de horneados','Saldo final de vitrina'];
     return `<button class="pan-card ${on?'on':''}" data-a="go" data-v="${t}"><div class="pan-ct"><span class="pan-ic">${ic}</span><div><b>${tit}</b><small>${hor}</small></div><span class="tag ${n===2?'ok':on?'ac':'wn'}">${n===2?'Completo':on?'En curso':'Fuera de horario'}</span></div>
       ${nom.map((x,i)=>`<div class="pan-p ${e.pasos[i]?'ok':''}"><span>${e.pasos[i]?'✓':i+1}</span>${x}${(i===1&&t==='manana')||(i===0&&t==='tarde')?' <i>· '+e.hor+'</i>':''}</div>`).join('')}</button>`;};
-  const mp=mpActivos(),bajo=mp.filter(m=>mpEstado(m)[1]==='wn').length,ago=mp.filter(m=>mpEstado(m)[1]==='er').length;
   return `<div class="pan-grid">${tarj('manana','Turno mañana','6:00 a. m. – 2:30 p. m.','🌅')}${tarj('tarde','Turno tarde','12:30 p. m. – 9:00 p. m.','🌇')}
-    <button class="pan-card mp" data-a="go" data-v="mp"><div class="pan-ct"><span class="pan-ic">🌾</span><div><b>Materia prima</b><small>Insumos de panadería</small></div></div>
-    <div class="pan-st"><div><b>${mp.length}</b><small>Insumos</small></div><div class="${bajo?'w':''}"><b>${bajo}</b><small>Bajo stock</small></div><div class="${ago?'e':''}"><b>${ago}</b><small>Agotados</small></div></div>
-    <div class="pan-p"><span>›</span>Ver inventario completo</div></button></div>
+</div>
     <button class="pan-disp" data-a="go" data-v="disp"><span style="font-size:34px">📦</span><div><b>🔒 Pan disponible ahora</b><small>Solo manager · crudo en nevera y pan en vitrina</small></div><span style="margin-left:auto;font-size:26px">›</span></button>`;
 }
 function panPasos(t,nombres){const e=panEstado(t);return `<div class="pan-steps">${nombres.map((n,i)=>`<button class="pan-step ${PAN.paso===i+1?'act':''} ${e.pasos[i]?'done':''}" data-a="paso" data-n="${i+1}"><span>${e.pasos[i]?'✓':i+1}</span>${n}</button>`).join('')}</div>`;}
@@ -4339,57 +4326,6 @@ async function panGuardarSaldos(){
   PAN.quien='';PAN.v.sal=null;PAN.vista='home';beep(988,.15);vib(40);showToast('✅ Saldos guardados · pasan al turno mañana siguiente');renderPan();
 }
 // ── materia prima ──
-function panMP(){
-  const mp=mpActivos(),v=PAN.mpv;let h=`<div class="section-head"><h2>🌾 Materia prima</h2><p>Existencias de insumos de panadería. Las entradas llegan solas desde «Por recibir».</p></div>`;
-  const bajo=mp.filter(m=>mpEstado(m)[1]==='wn').length,ago=mp.filter(m=>mpEstado(m)[1]==='er').length;
-  h+=`<div class="pan-st big"><div><b>${mp.length}</b><small>Insumos</small></div><div class="${bajo?'w':''}"><b>${bajo}</b><small>Bajo stock</small></div><div class="${ago?'e':''}"><b>${ago}</b><small>Agotados</small></div></div>
-  <div class="qrow" style="margin:12px 0"><button class="qchip ${v==='lista'?'sel':''}" data-a="mpv" data-v="lista">📋 Inventario</button><button class="qchip ${v==='salida'?'sel':''}" data-a="mpv" data-v="salida">➖ Salida</button><button class="qchip ${v==='conteo'?'sel':''}" data-a="mpv" data-v="conteo">🔢 Conteo físico</button></div>`;
-  if(v==='lista'){
-    if(!mp.length)h+=`<div class="card vacio">Aún no hay materias primas. <button class="bt ac" data-a="mp-seed" style="margin-top:10px;width:100%">Cargar lista inicial (harina, azúcar, huevos, queso, levadura, mantequilla)</button></div>`;
-    h+=mp.map(m=>{const c=mpCant(m),[et,cl]=mpEstado(m),u=mpUlt(m);return `<button class="pan-row mpr ${cl}" data-a="mp-ed" data-id="${esc(m._id)}"><div class="pan-n">${esc(m.nombre)}<div class="pan-fx">${esc(m.codigo||'')} · ${m.precio>0?'$'+fmtN(m.precio)+'/'+esc(m.unidad||'')+' · ':'<b style="color:#b3261e">sin precio</b> · '}mínimo ${fmtN(m.minimo||0)} ${esc(m.unidad||'')} · último mov.: ${u?fHoraDia(u):'—'}</div></div><div style="text-align:right"><b style="font-size:24px">${fmtN(c)}</b> <small>${esc(m.unidad||'')}</small><div><span class="tag ${cl}">${et}</span></div></div></button>`;}).join('');
-    h+=`<button class="bt" data-a="mp-new" style="width:100%;margin-top:8px">＋ Nueva materia prima</button>`;
-    const pend=PAN.d.mpcont.filter(x=>x.estado==='por_revisar');
-    if(pend.length)h+=`<div class="lbl" style="margin-top:16px">Diferencias por revisar (${pend.length})</div>`+pend.map(x=>`<div class="pan-row dif"><div class="pan-n">${esc(x.nombre)}<div class="pan-fx">Sistema ${fmtN(x.sistema)} · contado ${fmtN(x.fisico)} <b>(${x.dif>0?'+':''}${fmtN(x.dif)})</b> · ${esc(x.por)} · ${fHoraDia(x.ts)}${x.obs?'<br>“'+esc(x.obs)+'”':''}</div></div><button class="bt wn" data-a="mp-aj" data-id="${esc(x._id)}" style="min-height:52px">Ajustar</button></div>`).join('');
-  }else if(v==='salida'){
-    const S=PAN.v.sel||(mp[0]&&mp[0]._id)||'',sel=mp.find(m=>m._id===S),dia=getHoy(),Q=PAN.v.mpq||0;
-    const lista=PAN.d.mpmov.filter(x=>x.tipo==='salida_masa'&&x.dia===dia).sort((a,b)=>b.ts-a.ts);
-    h+=panResp()+`<div class="card"><div class="lbl">Insumo que sale para masas</div><select class="form-control" id="pan-mpsel" style="min-height:60px;font-size:19px">${mp.map(m=>`<option value="${esc(m._id)}" ${m._id===S?'selected':''}>${esc(m.nombre)} (${fmtN(mpCant(m))} ${esc(m.unidad||'')})</option>`).join('')}</select>
-      <div class="lbl" style="margin-top:10px">Cantidad</div><button class="pan-val big" data-a="mp-q">${Q?fmtN(Q):'Toca para escribir'} <small>${esc(sel?sel.unidad||'':'')}</small></button>
-      <button class="bt ok" data-a="mp-sal" style="width:100%;margin-top:12px" ${Q>0&&sel?'':'disabled'}>Registrar salida</button></div>
-      <div class="lbl">Salidas de hoy</div>${lista.length?lista.map(x=>`<div class="pan-row ${x.anulado?'anul':''}"><div class="pan-n">${esc(x.nombre)}<div class="pan-fx">${esc(x.hora||'')} · ${esc(x.por||'')}${x.anulado?' · ANULADO':''}</div></div><b style="font-size:22px">${fmtN(-x.cantidad)} ${esc(x.unidad||'')}</b>${x.anulado?'':`<button class="pr-x" data-a="mp-del" data-id="${esc(x._id)}">✕</button>`}</div>`).join(''):'<div class="card vacio">Sin salidas hoy.</div>'}`;
-  }else{
-    const C=PAN.v.mpc,n=mp.filter(m=>C[m._id]!==undefined).length;
-    h+=`<div class="card" style="padding:12px 16px"><b>Conteo físico</b><div style="color:var(--mu);font-size:15px">Escribe lo que realmente hay. Si no coincide con el sistema, queda como diferencia para revisión (no se ajusta solo).</div></div>`+
-    mp.map(m=>{const f=C[m._id],dif=f===undefined?null:r2(f-mpCant(m));return `<div class="pan-row ${f!==undefined?'hecho':''}"><div class="pan-n">${esc(m.nombre)}<div class="pan-fx">Sistema: <b>${fmtN(mpCant(m))}</b> ${esc(m.unidad||'')}</div>${dif?`<input class="form-control mp-obs" data-id="${esc(m._id)}" placeholder="Observación de la diferencia…" value="${esc(PAN.v.mpo.obs[m._id]||'')}" style="margin-top:6px;min-height:44px">`:''}</div>
-      ${dif!==null?`<span class="tag ${dif===0?'ok':'er'}">${dif===0?'✓':(dif>0?'+':'')+fmtN(dif)}</span>`:''}<button class="pan-val" data-a="mp-c" data-id="${esc(m._id)}">${f===undefined?'Contar':fmtN(f)} <small>${esc(m.unidad||'')}</small></button></div>`;}).join('')+
-    panResp()+`<div class="bar-sticky"><div class="cnt">${n}/${mp.length}</div><button class="bt ac" data-a="mp-c-save" ${n?'':'disabled'}>Guardar conteo</button></div>`;
-  }
-  return h;
-}
-function panModal(html){let m=$('pan-m');if(!m){document.body.insertAdjacentHTML('beforeend','<div class="qm-overlay" id="pan-m" style="z-index:440"><div class="np-box" id="pan-mb"></div></div>');m=$('pan-m');}$('pan-mb').innerHTML=html;m.classList.add('open');}
-const panModalCerrar=()=>{const m=$('pan-m');if(m)m.classList.remove('open');};
-function panMpForm(m){
-  panModal(`<div class="kp-title" style="text-align:left">${m?'✏ '+esc(m.nombre):'➕ Nueva materia prima'}</div>
-   <div class="field"><label>Nombre</label><input class="form-control" id="pm-nom" value="${esc(m?m.nombre:'')}" list="pm-cat" autocomplete="off"><datalist id="pm-cat">${CAT.map(p=>`<option value="${esc(p.nombre)}">`).join('')}</datalist></div>
-   <div class="np-r"><div class="field"><label>Código</label><input class="form-control" id="pm-cod" value="${esc(m?m.codigo||'':'MP-'+String(PAN.d.mp.length+1).padStart(3,'0'))}"></div>
-   <div class="field"><label>Unidad</label><select class="form-control" id="pm-uni">${['kg','g','lb','unidades','litros','ml'].map(u=>`<option ${m&&m.unidad===u?'selected':''}>${u}</option>`).join('')}</select></div></div>
-   <div class="field"><label id="pm-pl">Precio de compra ($ por ${esc(m&&m.unidad||'kg')})</label><input class="form-control" id="pm-precio" inputmode="decimal" placeholder="Ej. 1,80" value="${m&&m.precio>0?fmtN(m.precio):''}"></div>
-   <div class="field"><label>Stock mínimo (alerta)</label><input class="form-control" id="pm-min" inputmode="decimal" value="${m?fmtN(m.minimo||0):'0'}"></div>
-   <div class="np-b"><button class="bt" data-a="pm-x">Cancelar</button><button class="bt ok" data-a="pm-ok" data-id="${m?esc(m._id):''}">Guardar</button></div>
-   ${m?`<button class="mp-del" data-a="pm-off" data-id="${esc(m._id)}">Quitar de la lista (conserva el historial)</button>`:''}`);
-}
-function panMpGuardar(id){
-  const nom=$('pm-nom').value.trim();if(!nom){showToast('⚠️ Escribe el nombre');return;}
-  const idn=id||'mp_'+panNorm(nom).replace(/[^a-z0-9]+/g,'_')+'_'+panCode(),cat=CAT.find(p=>panNorm(p.nombre)===panNorm(nom)),prev=PAN.d.mp.find(m=>m._id===idn);
-  if(!id&&prev&&prev.activo!==false){showToast('⚠️ Ya existe esa materia prima');return;}
-  pSet(doc(db,'pan_mp',idn),{local:panCode(),nombre:nom,codigo:$('pm-cod').value.trim(),unidad:$('pm-uni').value,minimo:parseFloat(String($('pm-min').value).replace(',','.'))||0,precio:parseFloat(String($('pm-precio').value).replace(',','.'))||0,producto_id:cat?cat.id:(prev&&prev.producto_id)||'',activo:true,actualizado:serverTimestamp(),por:PAN.quien||''},{merge:true}).catch(e=>console.error(e));
-  panModalCerrar();showToast('✅ Guardado');vib();
-}
-function panMov(tipo,m,cant,extra){
-  const ref=doc(collection(db,'pan_mp_mov'));
-  return pSet(ref,{id:ref.id,local:panCode(),local_nombre:dispositivo.local,dia:getHoy(),ts:Date.now(),fecha:serverTimestamp(),hora:panHora(),tipo,mp_id:m._id,nombre:m.nombre,codigo:m.codigo||'',unidad:m.unidad||'',cantidad:cant,por:PAN.quien,anulado:false,
-    receta_id:null,producto_destino_id:null,...(extra||{})}).catch(e=>{console.error(e);showToast('❌ No se pudo guardar');});   // receta_id: listo para cálculo automático por recetas (aún no se usa)
-}
 // ── acciones (un solo listener) ──
 function panClick(e){
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,d=b.dataset;vib(10);
@@ -4408,7 +4344,7 @@ function panClick(e){
     case 'sorp':PAN.vista='sorpresa';PAN.v.cnt={};break;
     case 'base':if(PAN.mgr){PAN.vista='base';PAN.v.cnt={};break;}openKeypad('Código del manager',0,v=>{if(v!==CODIGO_MANAGER){showToast('❌ Código incorrecto');vib([60,40,60]);return;}PAN.vista='base';PAN.v.cnt={};renderPan();});return;
     case 'home':PAN.vista='home';PAN.mgr=false;PAN.hors={};PAN.v.cnt={};PAN.v.dist={};PAN.v.sal=null;break;
-    case 'go':if(d.v==='disp'&&!PAN.mgr){openKeypad('Código del manager',0,v=>{if(v!==CODIGO_MANAGER){showToast('❌ Código incorrecto');vib([60,40,60]);return;}PAN.mgr=true;PAN.res=null;PAN.vista='disp';renderPan();});return;}PAN.res=null;PAN.hors={};PAN.vista=d.v;PAN.paso=1;PAN.v.cnt={};PAN.v.dist={};PAN.v.sal=null;PAN.mpv='lista';break;
+    case 'go':if(d.v==='disp'&&!PAN.mgr){openKeypad('Código del manager',0,v=>{if(v!==CODIGO_MANAGER){showToast('❌ Código incorrecto');vib([60,40,60]);return;}PAN.mgr=true;PAN.res=null;PAN.vista='disp';renderPan();});return;}PAN.res=null;PAN.hors={};PAN.vista=d.v;PAN.paso=1;PAN.v.cnt={};PAN.v.dist={};PAN.v.sal=null;break;
     case 'paso':PAN.paso=+d.n;PAN.v.cnt={};PAN.v.sal=null;break;
     case 'cnt':{const p=pr(d.pid);if(!p)return;const c=panCrudo(p);openKeypad(p.nombre,PAN.v.cnt[p.id],v=>{PAN.v.cnt[p.id]=v;renderPan();},p.unidad);return;}
     case 'cnt-esp':panProds().forEach(p=>{if(PAN.v.cnt[p.id]===undefined)PAN.v.cnt[p.id]=Math.max(0,panCrudo(p).esp);});break;
@@ -4425,48 +4361,24 @@ function panClick(e){
     case 'hor-del':{const m=PAN.d.movs.find(x=>x._id===d.id);if(!m||!panOk())return;pSet(doc(db,'pan_movs',m._id),{anulado:true,anulado_por:PAN.quien,anulado_ts:Date.now()},{merge:true}).catch(e=>console.error(e));showToast('Horneado anulado (queda en el historial)');return;}
     case 'sal':{const p=pr(d.pid);openKeypad(p.nombre,PAN.v.sal[p.id],v=>{PAN.v.sal[p.id]=v;renderPan();},p.unidad);return;}
     case 'sal-save':panGuardarSaldos();return;
-    case 'mpv':PAN.mpv=d.v;break;
-    case 'mp-seed':MP_BASE.forEach(([n,u],i)=>pSet(doc(db,'pan_mp','mp_'+panNorm(n).replace(/[^a-z0-9]+/g,'_')+'_'+panCode()),{local:panCode(),nombre:n,codigo:'MP-'+String(i+1).padStart(3,'0'),unidad:u,minimo:0,producto_id:(CAT.find(p=>panNorm(p.nombre)===panNorm(n))||{}).id||'',activo:true,actualizado:serverTimestamp()},{merge:true}).catch(er=>console.error(er)));showToast('✅ Lista cargada · toca cada insumo para poner su mínimo');return;
-    case 'mp-new':panMpForm(null);return;
-    case 'mp-ed':panMpForm(PAN.d.mp.find(x=>x._id===d.id));return;
-    case 'pm-x':panModalCerrar();return;
-    case 'pm-ok':panMpGuardar(d.id);return;
-    case 'pm-off':pSet(doc(db,'pan_mp',d.id),{activo:false},{merge:true}).catch(er=>console.error(er));panModalCerrar();return;
-    case 'mp-q':{const m=mpActivos().find(x=>x._id===PAN.v.sel)||mpActivos()[0];openKeypad(m?m.nombre:'Cantidad',PAN.v.mpq,v=>{PAN.v.mpq=v;renderPan();},m&&m.unidad);return;}
-    case 'mp-sal':{if(!panOk())return;const m=mpActivos().find(x=>x._id===PAN.v.sel)||mpActivos()[0];if(!m||!(PAN.v.mpq>0))return;
-      if(PAN.v.mpq>mpCant(m))showToast('⚠️ El sistema tenía '+fmtN(mpCant(m))+' '+(m.unidad||''));
-      panMov('salida_masa',m,-PAN.v.mpq,{turno:panEnCurso('manana')&&!panEnCurso('tarde')?'manana':(panEnCurso('tarde')&&!panEnCurso('manana')?'tarde':'')});PAN.v.mpq=0;beep(988,.12);vib(30);break;}
-    case 'mp-del':{const x=PAN.d.mpmov.find(y=>y._id===d.id);if(!x||!panOk())return;pSet(doc(db,'pan_mp_mov',x._id),{anulado:true,anulado_por:PAN.quien,anulado_ts:Date.now()},{merge:true}).catch(er=>console.error(er));showToast('Salida anulada (queda en el historial)');return;}
-    case 'mp-c':{const m=PAN.d.mp.find(x=>x._id===d.id);openKeypad(m.nombre,PAN.v.mpc[m._id],v=>{PAN.v.mpc[m._id]=v;renderPan();},m.unidad);return;}
-    case 'mp-c-save':{if(!panOk())return;const C=PAN.v.mpc,ts=Date.now();let nd=0;
-      mpActivos().forEach(m=>{const f=C[m._id];if(f===undefined)return;const sis=mpCant(m),dif=r2(f-sis);if(dif)nd++;
-        pSet(doc(db,'pan_mp_conteos',`${ts}__${m._id}`),{local:panCode(),dia:getHoy(),ts,fecha:serverTimestamp(),hora:panHora(),mp_id:m._id,nombre:m.nombre,unidad:m.unidad||'',sistema:sis,fisico:f,dif,obs:PAN.v.mpo.obs[m._id]||'',estado:dif?'por_revisar':'ok',por:PAN.quien}).catch(er=>console.error(er));});
-      PAN.v.mpc={};PAN.v.mpo.obs={};beep(988,.15);vib(40);showToast(nd?`✅ Guardado · ${nd} diferencia${nd>1?'s':''} por revisar`:'✅ Conteo guardado, todo coincide');PAN.mpv='lista';break;}
-    case 'mp-aj':{const x=PAN.d.mpcont.find(y=>y._id===d.id);if(!x)return;
-      openKeypad('Código del manager',0,v=>{if(v!==CODIGO_MANAGER){showToast('❌ Código incorrecto');vib([60,40,60]);return;}if(!panOk())return;
-        const m=PAN.d.mp.find(y=>y._id===x.mp_id);if(!m)return;panMov('ajuste_conteo',m,x.dif,{conteo_id:x._id,obs:x.obs||''});
-        pSet(doc(db,'pan_mp_conteos',x._id),{estado:'ajustado',ajustado_por:PAN.quien,ajustado_ts:Date.now()},{merge:true}).catch(er=>console.error(er));showToast('✅ Ajuste aplicado (queda registrado)');});return;}
   }
   renderPan();
 }
 function iniciarPan(){
   const r=$('pan-root');if(!r||r._ok)return;r._ok=1;PAN.tab='pan';
   r.addEventListener('click',panClick);
-  r.addEventListener('change',e=>{if(e.target.id==='pan-hsel'){PAN.v.hor.pid=e.target.value;renderPan();}if(e.target.id==='pan-mpsel'){PAN.v.sel=e.target.value;renderPan();}});
-  document.addEventListener('change',e=>{if(e.target&&e.target.id==='pm-uni'&&$('pm-pl'))$('pm-pl').textContent='Precio de compra ($ por '+e.target.value+')';});
-  r.addEventListener('input',e=>{if(e.target.classList.contains('mp-obs'))PAN.v.mpo.obs[e.target.dataset.id]=e.target.value;});
-  document.addEventListener('click',e=>{if(e.target.closest('#pan-m [data-a]'))panClick(e);});
+  r.addEventListener('change',e=>{if(e.target.id==='pan-hsel'){PAN.v.hor.pid=e.target.value;renderPan();}});
   $('invh-tabs').addEventListener('click',e=>{const b=e.target.closest('.qchip');if(!b)return;vib();panTab(b.dataset.t);});
-  panTab('pan');
+  panTab(INV_T);
 }
-let INV_T='pan';
+let INV_T='cocina';
 function pintarInvTabs(){const el=$('invh-tabs');if(!el)return;
-  el.innerHTML=AREAS.map(([k,l])=>{const t=sinAc(k)==='panaderia produccion'?'pan':k;return `<button class="qchip ${t===INV_T?'sel':''}" data-t="${esc(t)}">${esc(l)}</button>`;}).join('');}
+  el.innerHTML=AREAS.map(([k,l])=>`<button class="qchip ${k===INV_T?'sel':''}" data-t="${esc(k)}">${esc(l)}</button>`+(sinAc(k)==='panaderia produccion'?`<button class="qchip ${INV_T==='horneado'?'sel':''}" data-t="horneado">🥖 Horneado</button>`:'')).join('');}
 function panTab(t){
-  INV_T=t;PAN.tab=t==='pan'?'pan':'otro';
+  INV_T=t;PAN.tab=t==='horneado'?'pan':'otro';
   pintarInvTabs();
-  $('pan-root').style.display=t==='pan'?'block':'none';$('inv-conteo').style.display=t==='pan'?'none':'block';
-  if(t==='pan'){panSuscribir();renderPan();}else{invCat=t;invModo='stock';invFiltro='todos';invSQ='';if($('ist-search'))$('ist-search').value='';invCargar();}
+  $('pan-root').style.display=t==='horneado'?'block':'none';$('inv-conteo').style.display=t==='horneado'?'none':'block';
+  if(t==='horneado'){panSuscribir();PAN.vista='home';renderPan();}else{invCat=t;invModo='stock';invFiltro='todos';invSQ='';if($('ist-search'))$('ist-search').value='';invCargar();}
 }
 
 // ── ENTRADA ──
@@ -4654,8 +4566,8 @@ window._ckSelectLocal=ckSelectLocal;window._ckBack=ckBack;window._ckKey=ckKey;wi
 // RECEPCIÓN DE PROVEEDORES (rx) · mercadería que llega de proveedores (sin orden de compra).
 // "Por recibir" (listas que envía Facility EC) NO se toca. Aquí se elige el ÁREA de inventario
 // (Panadería / Cafetería / Cocina) y las cantidades ACEPTADAS suman a inventario_estacion
-// (+ pan_mp_mov si es materia prima de panadería).
-// Colecciones: recepciones_bodega · recepcion_fotos · proveedores · movimientos_inventario_estacion · inventario_estacion · pan_mp_mov
+// (+ catálogo de insumos pan_mp si es de panadería producción).
+// Colecciones: recepciones_bodega · recepcion_fotos · proveedores · movimientos_inventario_estacion · inventario_estacion
 // Usa una pequeña capa de compatibilidad (rxCompat) para conservar el módulo tal como se diseñó.
 // ═══════════════════════════════════════════════════════════════════════
 function rxCompat(mdb){
@@ -5226,16 +5138,12 @@ function itemsFinales(d){
 }
 function aInv(t, recId, it, d, ts, area){
   const code = A.local(), ek = area || d.destino, pid = it.producto_id, lab = areaNom(ek);
-  t.set(db.collection('inventario_estacion').doc(code + '__' + ek + '__' + pid), {local:code, estacion:lab, estacion_key:ek, producto_id:pid, producto_nombre:it.nombre, unidad_medida:it.unidad, categoria:ek, cantidad:INC(it.aceptado), actualizado:ts,
+  t.set(db.collection('inventario_estacion').doc(code + '__' + ek + '__' + pid), {local:code, estacion:lab, estacion_key:ek, producto_id:pid, producto_nombre:it.nombre, unidad_medida:it.unidad, categoria:ek, via_proveedor:true, cantidad:INC(it.aceptado), actualizado:ts,
     ultima_recepcion:recId, ultimo_proveedor:d.proveedor, ultimo_lote:it.lote_proveedor || null, ultimo_vence:it.vence || null}, {merge:true});
   t.set(db.collection('movimientos_inventario_estacion').doc(recId + '_' + pid), {local:code, estacion:lab, estacion_key:ek, producto_id:pid, producto_nombre:it.nombre, tipo:'recepcion_proveedor', cantidad:it.aceptado, unidad:it.unidad, recepcion_id:recId, proveedor:d.proveedor, documento:d.documento || '',
     lote_proveedor:it.lote_proveedor || null, vence:it.vence || null, peso_kg:it.peso_kg || null, temperatura_c:it.temperatura_c != null ? it.temperatura_c : null, nota_item:it.nota_item || '', responsable:d.responsable || R.resp || '', fecha:ts,
     nota:'Recepción de ' + d.proveedor + (it.lote_proveedor ? ' · Lote ' + it.lote_proveedor : '') + (it.vence ? ' · Vence ' + it.vence : '')});
-  const mp = ek === 'panaderia-produccion' ? (A.mp(pid, it.nombre) || A.mpNuevo(pid, it.nombre, it.unidad)) : null;
-  if(mp && mp.nuevo) t.set(db.collection('pan_mp').doc(mp._id), mp.doc, {merge:true});   // materia prima de panadería: alimenta también Inventario → Panadería → Materia prima
-  if(mp){ const mid = 'rcp__' + recId + '__' + pid;
-    t.set(db.collection('pan_mp_mov').doc(mid), {id:mid, local:code, local_nombre:A.localNombre(), dia:A.hoy(), ts:Date.now(), fecha:ts, hora:new Date().toLocaleTimeString('es-EC', {hour:'2-digit', minute:'2-digit'}), tipo:'entrada_recepcion', mp_id:mp._id, nombre:mp.nombre, codigo:mp.codigo || '', unidad:mp.unidad || '',
-      unidad_recibida:it.unidad || '', cantidad:it.aceptado, recepcion_id:recId, proveedor:d.proveedor, por:d.responsable || R.resp || '', anulado:false, receta_id:null, producto_destino_id:null}); }
+  if(ek === 'panaderia-produccion' && !A.mp(pid, it.nombre)){ const mn = A.mpNuevo(pid, it.nombre, it.unidad); if(mn) t.set(db.collection('pan_mp').doc(mn._id), mn.doc, {merge:true}); }   // catálogo de insumos para las recetas (food cost)
 }
 async function confirmar(){
   if(R.busy || !R.d) return; if(!validar()) return;
@@ -5301,7 +5209,7 @@ async function anular(id, motivo){
         const code = A.local(), ek = it.area || r.destino, pid = it.producto_id;
         t.set(db.collection('inventario_estacion').doc(code + '__' + ek + '__' + pid), {cantidad:INC(-it.aceptado), actualizado:ts}, {merge:true});
         t.set(db.collection('movimientos_inventario_estacion').doc(id + '_' + pid + '_anul'), {local:code, estacion:areaNom(ek), estacion_key:ek, producto_id:pid, producto_nombre:it.nombre, tipo:'anulacion_recepcion', cantidad:-it.aceptado, unidad:it.unidad, recepcion_id:id, fecha:ts, nota:'Anulación de recepción: ' + motivo});
-        if(ek === 'panaderia-produccion') t.delete(db.collection('pan_mp_mov').doc('rcp__' + id + '__' + pid)); });
+        });
       t.update(rr, {estado:'anulada', anulacion:{por:quien(), motivo:motivo, fecha_iso:hoyIso(), autorizado:true}, pendiente_vinculacion:false, fecha_actividad:ts, historial:(r.historial || []).concat([hist('anulada', motivo)])});
     });
     toast('Recepción anulada. El inventario se corrigió.');
