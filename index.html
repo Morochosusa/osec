@@ -2742,6 +2742,12 @@ function renderQuien(cont,onChange){
   const def=lsGet(quienKey(),'');
   if(!quien&&lista.includes(def))quien=def;
   if(!$(cont))return;
+  if(cont==='rec-quien'){   // menú desplegable
+    $(cont).innerHTML=`<select class="pd-in" id="rec-quien-sel" style="min-height:56px;font-size:18px;background:#fff;width:100%"><option value="">Elegir quién recibe…</option>${lista.map(n=>`<option ${n===quien?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
+    $(cont).onclick=null;
+    $('rec-quien-sel').onchange=e=>{quien=e.target.value;if(quien)lsSet(quienKey(),quien);['pan-quien'].forEach(c=>renderQuien(c));if(onChange)onChange();};
+    return;
+  }
   $(cont).innerHTML=lista.map(n=>`<button class="qchip ${n===quien?'sel':''}" data-n="${esc(n)}">${esc(n)}</button>`).join('');
   $(cont).onclick=e=>{const b=e.target.closest('.qchip');if(!b)return;vib();quien=b.dataset.n;lsSet(quienKey(),quien);
     ['rec-quien','pan-quien'].forEach(c=>renderQuien(c));if(onChange)onChange();};
@@ -3778,13 +3784,28 @@ const guiaPed=g=>pedMios.find(p=>p.id===g.pedido_local_id)||null;
 const guiaNumero=g=>g.numero||(guiaPed(g)||{}).numero||0;
 const guiaEstacion=g=>g.estacion||(guiaPed(g)||{}).estacion||'';
 const guiaTitulo=g=>{const n=guiaNumero(g),e=guiaEstacion(g);return n||e?`${numHtml({numero:n})}<b>${esc(e||'Lista')}</b>`:'<b>Despacho</b>';};
+// Elimina un despacho por recibir SIN tocar el inventario. Si las reglas no dejan borrar, lo marca como cerrado (sin ingreso).
+async function guiaEliminar(g){
+  try{await deleteDoc(doc(db,'pedidos',g.id));return 'borrado';}
+  catch(e){await setDoc(doc(db,'pedidos',g.id),{estado:'recibido_ok',recibido_por:'Eliminado sin recibir (manager)',fecha_recepcion:serverTimestamp()},{merge:true});return 'cerrado';}
+}
+async function guiasEliminarRango(){
+  const d=parseInt(prompt('Eliminar despachos DESDE el número:','')||'',10),h=parseInt(prompt('…HASTA el número:','')||'',10);
+  if(!(d>0&&h>=d)){showToast('⚠️ Números no válidos');return;}
+  const l=GUIAS.filter(g=>{const n=guiaNumero(g);return n>=d&&n<=h;});
+  if(!l.length){showToast('⚠️ No hay despachos por recibir entre #'+d+' y #'+h);return;}
+  if(!confirm('Se eliminarán '+l.length+' despacho'+(l.length===1?'':'s')+' (#'+d+' al #'+h+'). No se suman al inventario.\n¿Continuar?'))return;
+  let ok=0;for(const g of l){try{await guiaEliminar(g);ok++;}catch(e){console.error(e);}}
+  GUIAS=GUIAS.filter(g=>{const n=guiaNumero(g);return !(n>=d&&n<=h);});renderRec();recBadges();vib(40);
+  showToast(ok===l.length?'🗑 '+ok+' despachos eliminados':'⚠️ Se eliminaron '+ok+' de '+l.length);
+}
 function renderRec(){
   renderSim();
   if(!$('rec-lista'))return;
   const det=recAbierta?GUIAS.find(g=>g.id===recAbierta):null;
   $('rec-listado').style.display=det?'none':'block';$('rec-detalle').style.display=det?'block':'none';
   if(!det){
-    $('rec-lista').innerHTML=GUIAS.map(g=>`<div style="display:flex;gap:8px;align-items:stretch;margin-bottom:8px"><button class="guia" data-id="${esc(g.id)}" style="flex:1;margin:0"><div>${guiaTitulo(g)}<br><small>Despacho · ${fechaTxt(g.fecha_despacho)} · ${esc(g.despachado_por||'Facility')} · ${(g.items||[]).length} productos</small></div><span class="tag wn">Por recibir ›</span></button><button class="bt" data-gdel="${esc(g.id)}" aria-label="Eliminar despacho" style="min-width:56px;font-size:20px">🗑</button></div>`).join('')
+    $('rec-lista').innerHTML=(GUIAS.length>1?'<button class="bt" id="rec-delrango" style="width:100%;margin-bottom:10px;min-height:48px">🗑 Eliminar varios por número…</button>':'')+GUIAS.map(g=>`<div style="display:flex;gap:8px;align-items:stretch;margin-bottom:8px"><button class="guia" data-id="${esc(g.id)}" style="flex:1;margin:0"><div>${guiaTitulo(g)}<br><small>Despacho · ${fechaTxt(g.fecha_despacho)} · ${esc(g.despachado_por||'Facility')} · ${(g.items||[]).length} productos</small></div><span class="tag wn">Por recibir ›</span></button><button class="bt" data-gdel="${esc(g.id)}" aria-label="Eliminar despacho" style="min-width:56px;font-size:20px">🗑</button></div>`).join('')
       ||'<div class="vacio">No hay despachos por recibir. 🎉</div>';
     return;
   }
@@ -4232,9 +4253,11 @@ function iniciarUI(){
     else if(a==='kp'){const id=qtyId;openKeypad($('qm-nombre').textContent,pedItems[id],v=>{pedItems[id]=v;qtyPaint();},$('qm-unit').textContent);}
     else qtyAdd(parseFloat(a));
   });
-  $('rec-lista').addEventListener('click',e=>{const dl=e.target.closest('[data-gdel]');if(dl){vib();const id=dl.dataset.gdel,g=GUIAS.find(x=>x.id===id);if(!g)return;
+  $('rec-lista').addEventListener('click',e=>{
+    if(e.target.closest('#rec-delrango')){vib();mgrCodigo(()=>guiasEliminarRango());return;}
+    const dl=e.target.closest('[data-gdel]');if(dl){vib();const id=dl.dataset.gdel,g=GUIAS.find(x=>x.id===id);if(!g)return;
     mgrCodigo(async()=>{if(!confirm('¿Eliminar este despacho'+(guiaNumero(g)?' (#'+guiaNumero(g)+')':'')+'?\nNo se sumará al inventario.'))return;
-      try{await setDoc(doc(db,'pedidos',id),{estado:'descartado',descartado_por:'Manager (código)',descartado_ms:Date.now()},{merge:true});GUIAS=GUIAS.filter(x=>x.id!==id);renderRec();recBadges();vib(30);showToast('🗑 Despacho eliminado');}catch(er){console.error(er);showToast('❌ No se pudo eliminar');}});return;}
+      try{await guiaEliminar(g);GUIAS=GUIAS.filter(x=>x.id!==id);renderRec();recBadges();vib(30);showToast('🗑 Despacho eliminado');}catch(er){console.error(er);showToast('❌ No se pudo eliminar');}});return;}
     const b=e.target.closest('.guia');if(!b)return;vib();recAbierta=b.dataset.id;recib={};renderRec();});
   $('rec-items').addEventListener('click',e=>{const b=e.target.closest('.pcard');if(b)recCorregir(+b.dataset.i);});
   $('rec-volver').addEventListener('click',()=>{recAbierta=null;recib={};renderRec();});
