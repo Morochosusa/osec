@@ -3784,7 +3784,7 @@ function renderRec(){
   const det=recAbierta?GUIAS.find(g=>g.id===recAbierta):null;
   $('rec-listado').style.display=det?'none':'block';$('rec-detalle').style.display=det?'block':'none';
   if(!det){
-    $('rec-lista').innerHTML=GUIAS.map(g=>`<button class="guia" data-id="${esc(g.id)}"><div>${guiaTitulo(g)}<br><small>Despacho · ${fechaTxt(g.fecha_despacho)} · ${esc(g.despachado_por||'Facility')} · ${(g.items||[]).length} productos</small></div><span class="tag wn">Por recibir ›</span></button>`).join('')
+    $('rec-lista').innerHTML=GUIAS.map(g=>`<div style="display:flex;gap:8px;align-items:stretch;margin-bottom:8px"><button class="guia" data-id="${esc(g.id)}" style="flex:1;margin:0"><div>${guiaTitulo(g)}<br><small>Despacho · ${fechaTxt(g.fecha_despacho)} · ${esc(g.despachado_por||'Facility')} · ${(g.items||[]).length} productos</small></div><span class="tag wn">Por recibir ›</span></button><button class="bt" data-gdel="${esc(g.id)}" aria-label="Eliminar despacho" style="min-width:56px;font-size:20px">🗑</button></div>`).join('')
       ||'<div class="vacio">No hay despachos por recibir. 🎉</div>';
     return;
   }
@@ -4232,7 +4232,10 @@ function iniciarUI(){
     else if(a==='kp'){const id=qtyId;openKeypad($('qm-nombre').textContent,pedItems[id],v=>{pedItems[id]=v;qtyPaint();},$('qm-unit').textContent);}
     else qtyAdd(parseFloat(a));
   });
-  $('rec-lista').addEventListener('click',e=>{const b=e.target.closest('.guia');if(!b)return;vib();recAbierta=b.dataset.id;recib={};renderRec();});
+  $('rec-lista').addEventListener('click',e=>{const dl=e.target.closest('[data-gdel]');if(dl){vib();const id=dl.dataset.gdel,g=GUIAS.find(x=>x.id===id);if(!g)return;
+    mgrCodigo(async()=>{if(!confirm('¿Eliminar este despacho'+(guiaNumero(g)?' (#'+guiaNumero(g)+')':'')+'?\nNo se sumará al inventario.'))return;
+      try{await setDoc(doc(db,'pedidos',id),{estado:'descartado',descartado_por:'Manager (código)',descartado_ms:Date.now()},{merge:true});GUIAS=GUIAS.filter(x=>x.id!==id);renderRec();recBadges();vib(30);showToast('🗑 Despacho eliminado');}catch(er){console.error(er);showToast('❌ No se pudo eliminar');}});return;}
+    const b=e.target.closest('.guia');if(!b)return;vib();recAbierta=b.dataset.id;recib={};renderRec();});
   $('rec-items').addEventListener('click',e=>{const b=e.target.closest('.pcard');if(b)recCorregir(+b.dataset.i);});
   $('rec-volver').addEventListener('click',()=>{recAbierta=null;recib={};renderRec();});
   $('rec-ok').addEventListener('click',recAceptar);
