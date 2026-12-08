@@ -3355,8 +3355,8 @@ function renderPedido(){
     bo.innerHTML=pedOcultar?'<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>':'<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';}
   const nEl=CAT_TODOS.filter(x=>x.oculto&&enArea(x,pedCat)).length,be=$('ped-elim');
   if(be){be.style.display=nEl&&!q?'block':'none';be.textContent='↩ Productos eliminados ('+nEl+')';}
-  const n=Object.keys(pedItems).length;
-  $('ped-count').textContent=`${n} producto${n===1?'':'s'}`;
+  const idsArea=new Set(CAT.filter(p=>enArea(p,pedCat)).map(p=>p.id)),n=Object.keys(pedItems).filter(id=>idsArea.has(id)).length,otras=Object.keys(pedItems).filter(id=>!idsArea.has(id)&&CAT.some(p=>p.id===id)).length;
+  $('ped-count').textContent=`${n} producto${n===1?'':'s'}`+(otras?` · ${otras} en otras listas`:'');
   $('ped-send').disabled=!n;
   renderMisPedidos();
 }
@@ -3626,9 +3626,9 @@ function provDoc(area,items,pnum,prov){
     fecha_creacion:serverTimestamp(),fecha_actividad:serverTimestamp()};
 }
 function pedEnviar(){
-  const ids=Object.keys(pedItems).filter(id=>CAT.some(p=>p.id===id));
+  // Se envía SOLO la lista que estás viendo (Cocina, Cafetería…). Lo pendiente en otras listas se queda guardado para enviarlo aparte.
+  const ids=Object.keys(pedItems).filter(id=>{const p=CAT.find(x=>x.id===id);return p&&enArea(p,pedCat);});
   if(!ids.length){showToast('⚠️ Agrega al menos un producto');return;}
-  // UNA sola lista con todas las áreas y categorías (Mercado, Facility, Bodega, Proveedores): se revisa junta y, al aprobar, va a Facility EC
   const items=ids.map(id=>{const p=CAT.find(x=>x.id===id);
     return {producto_id:id,producto_nombre:p.nombre,unidad_medida:p.unidad_medida||'',categoria:p.categoria||'',subcategoria:p.subcategoria||'',seccion:p.seccion||'',cantidad:pedItems[id],nota:''};});
   const code=LOCAL_CODE[dispositivo.local],lab=estLabItems(items);
@@ -3639,8 +3639,8 @@ function pedEnviar(){
       fecha_envio:serverTimestamp(),nota:'',items,ajustes:{},compra_lista_id:null,despacho_id:null})
       .catch(e=>{console.error(e);showToast(errPed(e));});})();
   const respaldo={...pedItems};
-  pedItems={};guardarBorrador();renderPedido();beep(988,.15);vib(40);
-  showUndo('Enviado a revisión',async()=>{await creacion;await deleteDoc(ref);pedItems=respaldo;guardarBorrador();renderPedido();});
+  ids.forEach(id=>{delete pedItems[id];});guardarBorrador();renderPedido();beep(988,.15);vib(40);
+  showUndo('Enviado a revisión',async()=>{await creacion;await deleteDoc(ref);ids.forEach(id=>{pedItems[id]=respaldo[id];});guardarBorrador();renderPedido();});
 }
 // Sección (Mercado / Facility / Bodega…) de cada producto de un pedido; los pedidos viejos no la guardan, se busca en el catálogo
 const secItem=i=>i.seccion||(CAT_TODOS.find(x=>x.id===i.producto_id)||{}).seccion||({mercado:'Mercado',facility:'Facility',bodega:'Bodega'}[i.subcategoria])||'Otros';
