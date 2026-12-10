@@ -943,6 +943,7 @@
     .rc-prog{top:54px;padding:6px 0 8px;} .rc-prog .tx{margin-bottom:4px;}
     #rcx-fac .bar-sticky{max-width:620px;margin:0 auto;}
   }
+  .hx-r{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:9px 2px;border-bottom:1px solid var(--bd);} .hx-n{flex:1;min-width:0;} .hx-n b{display:block;font-size:16px;} .hx-n span{display:block;font-size:13px;color:var(--mu);font-weight:600;margin-top:1px;} .hx-n .hx-w{color:var(--wn);font-weight:700;} .hx-q{font-weight:800;font-size:17px;text-align:right;white-space:nowrap;} .hx-q small{font-weight:600;color:var(--mu);font-size:12px;margin-left:3px;}
   /* ═══ PREPARACIÓN (KDS) ═══ */
   #pp-root{padding:0 0 90px;} .pp-tabs{display:flex;gap:8px;margin:6px 0 12px;flex-wrap:wrap;} .pp-tabs .qchip{min-height:46px;font-size:15px;padding:0 16px;}
   .pp-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;} .pp-bar .qchip{min-height:44px;font-size:15px;padding:0 14px;} .pp-bar .sp{flex:1;}
@@ -1091,9 +1092,11 @@
   <div id="rcx-fac">
   <div id="rcx-sim"></div>
   <div class="section-head"><h2>Por recibir</h2><p>Despachos de Facility que llegaron a este local.</p></div>
+  <div class="pp-tabs" id="rec-seg" style="margin-top:0"><button class="qchip sel" data-rv="lista">📥 Por recibir</button><button class="qchip" data-rv="hist">🕘 Historial</button></div>
   <div class="lbl">¿Quién recibe?</div>
   <div class="qrow" id="rec-quien"></div>
   <div id="rec-listado"><div id="rec-lista"></div></div>
+  <div id="rec-hist" style="display:none"><div id="rec-hq-w"><input class="pd-in" id="rec-hq" placeholder="🔍 Buscar por número o producto…" style="min-height:48px;font-size:17px;margin-bottom:10px"></div><div id="rec-hl"></div></div>
   <div id="rec-detalle" style="display:none">
     <button class="bt" id="rec-volver" style="margin-bottom:12px">‹ Volver</button>
     <div id="rec-cab" style="margin-bottom:10px"></div>
@@ -1336,9 +1339,10 @@
   <div class="kp-act"><button class="bt" data-k="cancel">Cancelar</button><button class="bt ok" data-k="ok">Listo</button></div>
 </div></div>
 <div class="qm-overlay" id="rm" style="z-index:350"><div class="qm-box">
-  <div class="kp-title">¿Qué pasó?</div>
-  <div class="rm-grid">
+  <div class="kp-title" id="rm-t">¿Qué pasó?</div>
+  <div class="rm-grid" id="rm-grid">
     <button class="bt wn" data-m="Faltó">Faltó</button><button class="bt wn" data-m="Llegó dañado">Llegó dañado</button>
+    <button class="bt wn" data-m="Excedente">Excedente</button>
     <button class="bt wn" data-m="No era lo pedido">No era lo pedido</button><button class="bt" data-m="">Sin motivo</button>
   </div>
 </div></div>
@@ -3823,6 +3827,7 @@ function iniciarPedidos(){
 // ═══════════════════════════════════════════════
 // POR RECIBIR ← Facility (colección `pedidos`, guías de despacho)
 // ═══════════════════════════════════════════════
+let HIST=[],histAb=null,histN=40,recVista='lista',histQ='';
 let GUIAS=[],guiasPrev=null,recAbierta=null,recib={},recOk={},recIdx=null,lastRec=null;
 function iniciarRecibir(){
   onSnapshot(query(collection(db,'pedidos'),where('local','==',LOCAL_CODE[dispositivo.local]),where('estado','==','despachado')),snap=>{
@@ -3835,6 +3840,11 @@ function iniciarRecibir(){
     recBadges();
     renderRec();
   },err=>console.error('pedidos',err));
+  onSnapshot(query(collection(db,'pedidos'),where('local','==',LOCAL_CODE[dispositivo.local]),where('estado','in',['recibido_ok','recibido_diferencias'])),snap=>{
+    const ms=t=>t&&t.toMillis?t.toMillis():(+t||0);
+    HIST=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>ms(b.fecha_recepcion)-ms(a.fecha_recepcion));
+    if(recVista==='hist')renderRec();
+  },err=>console.error('pedidos historial',err));
 }
 function renderSim(){
   const el=$('rcx-sim');if(!el)return;
@@ -3874,6 +3884,10 @@ async function guiasEliminarRango(){
 function renderRec(){
   renderSim();
   if(!$('rec-lista'))return;
+  const sg=$('rec-seg');if(sg){sg.querySelectorAll('[data-rv]').forEach(b=>b.classList.toggle('sel',b.dataset.rv===recVista));const bl=sg.querySelector('[data-rv="lista"]');if(bl)bl.textContent='📥 Por recibir'+(GUIAS.length?' ('+GUIAS.length+')':'');}
+  const eh=$('rec-hist');if(eh)eh.style.display=recVista==='hist'?'block':'none';
+  const rq=$('rec-quien');if(rq)rq.style.display=recVista==='hist'?'none':'';
+  if(recVista==='hist'){$('rec-listado').style.display='none';$('rec-detalle').style.display='none';renderHist();return;}
   const det=recAbierta?GUIAS.find(g=>g.id===recAbierta):null;
   $('rec-listado').style.display=det?'none':'block';$('rec-detalle').style.display=det?'block':'none';
   if(!det){
@@ -3892,17 +3906,39 @@ function renderRec(){
     const it=det.items[i],r=recib[i],dif=r&&r.cant!==it.cantidad_despachada,ok=!!recOk[i],p=CAT.find(x=>x.id===it.producto_id);
     let pres='';try{pres=p?invUni(p):'';}catch(e){}
     const ped=(it.cantidad_pedida!==undefined&&it.cantidad_pedida!==null&&it.cantidad_pedida!==it.cantidad_despachada)?`Pidió ${fmtN(it.cantidad_pedida)} · `:'';
-    return `<div class="rc-row ${dif?'dif':ok?'ok':''}" data-i="${i}"><span class="rc-ck">${ok||dif?'✔':''}</span><div class="rc-n"><b>${esc(it.producto_nombre)}</b><small>${esc(ped)}${pres?esc(pres):'Despachado '+fmtN(it.cantidad_despachada)+' '+esc(it.unidad_medida||'')}</small>${dif&&r.nota?`<small class="nt">${esc(r.nota)}</small>`:''}</div><button class="rc-q" data-q="${i}">${dif?`<s>${fmtN(it.cantidad_despachada)}</s> ${fmtN(r.cant)}`:fmtN(it.cantidad_despachada)}<small>${esc(it.unidad_medida||'')}</small></button></div>`;}).join('')).join('');
+    return `<div class="rc-row ${dif?'dif':ok?'ok':''}" data-i="${i}"><span class="rc-ck">${ok||dif?'✔':''}</span><div class="rc-n"><b>${esc(it.producto_nombre)}</b><small>${esc(ped)}${pres?esc(pres):'Despachado '+fmtN(it.cantidad_despachada)+' '+esc(it.unidad_medida||'')}</small>${dif?`<small class="nt">${r.cant>it.cantidad_despachada?'Excedente +'+fmtN(r2(r.cant-it.cantidad_despachada)):'Faltan '+fmtN(r2(it.cantidad_despachada-r.cant))}${r.nota&&!/^Excedente/.test(r.nota)?' · '+esc(r.nota):''}</small>`:''}</div><button class="rc-q" data-q="${i}">${dif?`<s>${fmtN(it.cantidad_despachada)}</s> ${fmtN(r.cant)}`:fmtN(it.cantidad_despachada)}<small>${esc(it.unidad_medida||'')}</small></button></div>`;}).join('')).join('');
   $('rec-ok').textContent=rev<tot?`Revisa todo para aceptar (${rev}/${tot})`:(hay?'✔ Confirmar con diferencias':'✔ Aceptar todo');
   $('rec-ok').className='bt '+(rev<tot?'':(hay?'wn':'ok'));
 }
 const recEk=it=>{const c=CAT.find(x=>x.id===it.producto_id);return estKey(c?c.categoria:(it.categoria||'general'));};
+function renderHist(){
+  const hl=$('rec-hl'),hw=$('rec-hq-w');if(!hl)return;
+  const g=histAb?HIST.find(x=>x.id===histAb):null;
+  if(!g){histAb=null;hw.style.display='block';
+    const q=sinAc(histQ||'').trim(),lista=HIST.filter(x=>!q||sinAc(String(guiaNumero(x)||'')+' '+(x.estacion||'')+' '+(x.items||[]).map(i=>i.producto_nombre).join(' ')+' '+(x.recibido_por||'')).includes(q));
+    hl.innerHTML=lista.slice(0,histN).map(x=>{const nd=(x.items||[]).filter(i=>(i.diferencia||0)!==0).length;
+      return `<button class="guia" data-h="${esc(x.id)}" style="width:100%;margin:0 0 8px"><div>${guiaTitulo(x)}<br><small>Recibido · ${fechaTxt(x.fecha_recepcion)} · ${esc(x.recibido_por||'—')} · ${(x.items||[]).length} productos</small></div><span class="${nd?'':'ok'}" style="font-weight:800;white-space:nowrap;color:${nd?'var(--wn)':'var(--ok)'}">${nd?'⚠ '+nd+' dif.':'✔ Todo bien'}</span></button>`;}).join('')
+      +(lista.length>histN?`<button class="bt" id="rec-hmas" style="width:100%;min-height:48px">Ver más (${lista.length-histN})</button>`:'')
+      ||'<div class="vacio">'+(q?'Sin resultados.':'Aún no has aceptado despachos.')+'</div>';
+    return;}
+  hw.style.display='none';
+  const grupos={};(g.items||[]).forEach((it,i)=>{const ek=recEk(it);(grupos[ek]=grupos[ek]||[]).push(i);});
+  const orden=Object.keys(grupos).sort((a,b)=>{const ia=AREAS.findIndex(x=>estKey(x[0])===a),ib=AREAS.findIndex(x=>estKey(x[0])===b);return (ia<0?99:ia)-(ib<0?99:ib);});
+  const nd=(g.items||[]).filter(i=>(i.diferencia||0)!==0).length;
+  hl.innerHTML=`<button class="bt" id="rec-hback" style="margin-bottom:8px;min-height:46px">‹ Volver al historial</button><div class="guia" style="cursor:default;margin-bottom:8px"><div>${guiaTitulo(g)}<br><small>Despacho · ${fechaTxt(g.fecha_despacho)}</small><br><small>Recibido · ${fechaTxt(g.fecha_recepcion)} · por <b>${esc(g.recibido_por||'—')}</b></small></div></div><div class="rc-hint" style="font-weight:700">${nd?'⚠ '+nd+' con diferencias':'✔ Todo llegó como se despachó'} · ${(g.items||[]).length} productos</div>`
+   +orden.map(ek=>`<div class="rc-g"><span>${esc(areaNombre(ek))} · ${grupos[ek].length}</span><em>ingresó al inventario de ${esc(areaNombre(ek))}</em></div>`+grupos[ek].map(i=>{
+     const it=g.items[i],rec=it.cantidad_recibida!==undefined?it.cantidad_recibida:it.cantidad_despachada,dif=it.diferencia!==undefined?it.diferencia:r2(rec-it.cantidad_despachada);
+     const tx=dif>0?'Excedente +'+fmtN(dif):dif<0?'Faltaron '+fmtN(-dif):'';
+     const nt=[];if(dif>0)nt.push('Excedente +'+fmtN(dif));else if(dif<0)nt.push('Faltaron '+fmtN(-dif));if(dif&&it.nota_diferencia&&!/^Excedente/.test(it.nota_diferencia))nt.push(esc(it.nota_diferencia));
+     return `<div class="hx-r"><div class="hx-n"><b>${esc(it.producto_nombre)}</b><span>Despachado ${fmtN(it.cantidad_despachada)} ${esc(it.unidad_medida||'')}</span>${nt.length?`<span class="hx-w">${nt.join(' · ')}</span>`:''}</div><div class="hx-q">${fmtN(rec)}<small>${esc(it.unidad_medida||'')}</small></div></div>`;}).join('')).join('');
+}
+function recModalPintar(sobra){}
 function recCorregir(i){
   const it=GUIAS.find(g=>g.id===recAbierta).items[i];recIdx=i;vib();
   openKeypad(it.producto_nombre,recib[i]?recib[i].cant:it.cantidad_despachada,v=>{
     recOk[i]=true;
     if(v===it.cantidad_despachada){delete recib[i];renderRec();return;}
-    recib[i]={cant:v,nota:''};recIdx=i;renderRec();$('rm').classList.add('open');
+    recib[i]={cant:v,nota:''};recIdx=i;renderRec();recModalPintar(v>it.cantidad_despachada);$('rm').classList.add('open');
   },it.unidad_medida);
 }
 function recMotivo(m){
@@ -3923,7 +3959,7 @@ async function recAceptar(){
       original=s.data().items;
       const items=original.map((it,i)=>{
         const r=recib[i];const cr=r?r.cant:it.cantidad_despachada;const dif=r2(cr-it.cantidad_despachada);
-        return {...it,cantidad_recibida:cr,diferencia:dif,nota_diferencia:dif!==0?(r&&r.nota||''):''};});
+        return {...it,cantidad_recibida:cr,diferencia:dif,tipo_diferencia:dif>0?'excedente':dif<0?'faltante':'',nota_diferencia:dif!==0?(r&&r.nota||''):''};});
       agg={};
       items.forEach(it=>{const a=agg[it.producto_id]=agg[it.producto_id]||{it,sum:0};a.sum=r2(a.sum+it.cantidad_recibida);});
       const pids=Object.keys(agg);
@@ -4332,6 +4368,12 @@ function iniciarUI(){
     else if(a==='kp'){const id=qtyId;openKeypad($('qm-nombre').textContent,pedItems[id],v=>{pedItems[id]=v;qtyPaint();},$('qm-unit').textContent);}
     else qtyAdd(parseFloat(a));
   });
+  $('rec-seg').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b)return;vib(10);recVista=b.dataset.rv;if(recVista==='hist'){histAb=null;histN=40;}renderRec();});
+  $('rec-hist').addEventListener('click',e=>{
+    const h=e.target.closest('[data-h]');if(h){vib(10);histAb=h.dataset.h;renderHist();window.scrollTo(0,0);return;}
+    if(e.target.closest('#rec-hback')){histAb=null;renderHist();return;}
+    if(e.target.closest('#rec-hmas')){histN+=40;renderHist();}});
+  $('rec-hq').addEventListener('input',e=>{histQ=e.target.value;renderHist();});
   $('rec-lista').addEventListener('click',e=>{
     if(e.target.closest('#rec-delrango')){vib();mgrCodigo(()=>guiasEliminarRango());return;}
     const dl=e.target.closest('[data-gdel]');if(dl){vib();const id=dl.dataset.gdel,g=GUIAS.find(x=>x.id===id);if(!g)return;
