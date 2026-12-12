@@ -573,6 +573,22 @@
   #pr-root .snackbar{position:absolute;left:0;bottom:0;height:6px;background:#4cc38a;width:100%;animation:pr-cd 10s linear forwards}
   #pr-root #pr-toast{position:absolute;left:50%;transform:translateX(-50%);bottom:110px;z-index:70;background:#26261f;color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;display:none;max-width:92%;text-align:center}
   #pr-root #pr-toast.show{display:block}
+  #pr-root .card{touch-action:manipulation}
+  #pr-root .rzb{position:absolute;top:6px;right:6px;z-index:3;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.92);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:18px}
+  #pr-root .pr-modal.rx{max-width:860px;height:100%;padding:0;gap:0;overflow:hidden}
+  #pr-root .rz-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--bd)} #pr-root .rz-h b{flex:1;font-size:22px}
+  #pr-root .rz-tabs{display:flex;gap:8px;padding:10px 16px} #pr-root .rz-tabs .btn{flex:1;min-height:calc(var(--u)*48px)}
+  #pr-root .rz-body{flex:1;overflow:auto;padding:0 16px 10px;-webkit-overflow-scrolling:touch}
+  #pr-root .rz-foot{padding:10px 16px;border-top:1px solid var(--bd)} #pr-root .rz-foot .btn{width:100%;min-height:calc(var(--u)*64px);font-size:22px}
+  #pr-root .rz-ctl{display:flex;flex-direction:column;gap:8px;padding:4px 0 6px} #pr-root .rz-l{font-size:14px;font-weight:700;color:var(--mu)}
+  #pr-root .rz-big{display:flex;gap:8px;flex-wrap:wrap} #pr-root .rz-big .val{font-size:26px;min-width:150px}
+  #pr-root .rz-chips{display:flex;gap:8px;flex-wrap:wrap} #pr-root .rz-chips .btn{min-height:calc(var(--u)*48px);padding:0 14px}
+  #pr-root .rz-et{font-size:18px;font-weight:800;margin:16px 0 2px}
+  #pr-root .rz-r{display:flex;align-items:baseline;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd);font-size:18px} #pr-root .rz-r .nm{flex:1;min-width:0} #pr-root .rz-r .pc{color:var(--mu);min-width:64px;text-align:right;font-size:16px} #pr-root .rz-r b{min-width:84px;text-align:right}
+  #pr-root .rz-sub{color:var(--mu);font-size:16px} #pr-root .rz-tot{font-size:20px;font-weight:800;border-bottom:0;border-top:2px solid var(--bd);margin-top:8px}
+  #pr-root .rz-st{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd);font-size:17px;line-height:1.35} #pr-root .rz-no{flex:0 0 34px;height:34px;border-radius:50%;background:var(--ac);color:var(--acfg);font-weight:800;display:flex;align-items:center;justify-content:center} #pr-root .rz-tx{flex:1;min-width:0} #pr-root .rz-tx b{display:block;font-size:19px;margin-bottom:2px}
+  #pr-root .rz-tg{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px} #pr-root .rz-tg span{background:var(--acbg);border-radius:10px;padding:3px 10px;font-size:15px;font-weight:700}
+  #pr-root .rz-ed{border:1px solid var(--bd);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
   #pr-root .pr-back{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:60;display:flex;align-items:center;justify-content:center;padding:12px}
   #pr-root .pr-modal{background:var(--s1);border-radius:20px;width:100%;max-width:520px;max-height:100%;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
   #pr-root .pr-modal.wide{max-width:720px}
@@ -1562,10 +1578,138 @@ function recetaHTML(p){
   }
   return h + '</div>';
 }
+
+/* ═══ Hoja de receta: etapas + % panadero + proceso (doble toque en el producto) ═══ */
+const RX = {pid:null, k:1, tab:'rec'};
+const rxHarinaG = l => /^harina/i.test(sinAc(l.nombre || '')) ? (l.cant || 0) * (U_RB[l.u] || 1) : 0;
+function rxLineas(f){ const o = []; (f.etapas || []).forEach(e => (e.lin || []).forEach(l => o.push(l))); return o; }
+function rxBaseH(f){ return rxLineas(f).reduce((a, l) => a + rxHarinaG(l), 0); }
+function rxRecetaPlana(p){
+  if(p.etapas && p.etapas.length) return rxLineas(p).filter(l => l.mid && l.cant > 0).map(l => ({mid:l.mid, nombre:l.nombre, cant:l.cant, u:l.u}));
+  return (p.receta || []).filter(r => r.cant > 0).map(r => ({mid:r.mid, nombre:r.nombre, cant:r.cant, u:r.u}));
+}
+function rxNum(n){ const r = n >= 100 ? Math.round(n) : n >= 10 ? Math.round(n * 10) / 10 : Math.round(n * 100) / 100; return String(r).replace('.', ','); }
+function rxCant(c, u){
+  if(u === 'g' && c >= 1000) return rxNum(c / 1000) + ' kg';
+  if(u === 'ml' && c >= 1000) return rxNum(c / 1000) + ' l';
+  return rxNum(c) + ' ' + (u === 'unidades' ? 'u' : u);
+}
+function rxCosto(f, k){
+  let tot = 0, falta = 0, n = 0;
+  rxLineas(f).forEach(l => { if(!(l.cant > 0)) return; n++; const c = l.mid ? costoLinea({mid:l.mid, cant:l.cant * k, u:l.u}) : null; if(c == null) falta++; else tot += c; });
+  const und = f.batch > 0 ? f.batch * k : 0, unit = und > 0 ? tot / und : 0;
+  return {tot:tot, unit:unit, und:und, falta:falta, n:n, pct:(f.precio > 0 && tot > 0 && und > 0) ? unit / f.precio * 100 : null};
+}
+function rxHTML(f){
+  const base = rxBaseH(f), k = RX.k, tabs = [['rec', 'Receta'], ['pro', 'Proceso'], ['cos', (RX.costoUntil > Date.now() || !(CODIGO_ADMIN > 0)) ? 'Costo' : '🔒 Costo']];
+  const H = base * k, pctOn = base > 0 && !f.sinpct;
+  let b = '';
+  if(RX.tab === 'rec'){
+    if(!(f.etapas || []).length) b = '<div class="mu" style="padding:24px 4px">Este producto todavía no tiene receta. Se agrega en Menú → Fichas de producto → este producto.</div>';
+    else {
+      const chips = base > 0 ? [[500, '500 g'], [1000, '1 kg'], [5000, '5 kg'], [10000, '10 kg']] : [];
+      b += '<div class="rz-ctl">' +
+        (base > 0 ? '<div class="rz-l">Harina total</div><div class="rz-big"><button class="btn val" data-act="rz-h">' + rxNum(H) + ' g</button>' + '<button class="btn" data-act="rz-u"' + (f.batch > 0 ? '' : ' disabled') + '>' + (f.batch > 0 ? '= ' + rxNum(f.batch * k) + ' ' + esc(f.unidad) + ' · cambiar' : '') + '</button></div>' :
+          '<div class="rz-l">Tandas</div><div class="rz-big"><button class="btn val" data-act="rz-m">× ' + rxNum(k) + '</button></div>') +
+        '<div class="rz-chips">' + chips.map(c => '<button class="btn ' + (Math.abs(H - c[0]) < 0.01 ? 'on' : '') + '" data-act="rz-hv" data-v="' + c[0] + '">' + c[1] + '</button>').join('') +
+        '<button class="btn ' + (Math.abs(k - 1) < 1e-9 ? 'on' : '') + '" data-act="rz-hv" data-v="base">Receta base</button></div></div>';
+      let masa = 0;
+      (f.etapas || []).forEach(e => {
+        let sub = 0, h = '';
+        (e.lin || []).forEach(l => { const c = (l.cant || 0) * k, g = c * (U_RB[l.u] || 1); if(l.u === 'g' || l.u === 'kg' || l.u === 'ml' || l.u === 'l') sub += g;
+          h += '<div class="rz-r"><span class="nm">' + esc(l.nombre) + '</span>' + (pctOn ? '<span class="pc">' + (rxHarinaG({nombre:'x'}) || (base > 0 ? rxNum((l.cant || 0) * (U_RB[l.u] || 1) / base * 100).replace(/,0+$/, '') + ' %' : '')) + '</span>' : '') + '<b>' + rxCant(c, l.u) + '</b></div>'; });
+        masa += sub;
+        b += '<div class="rz-et">' + esc(e.n) + '</div>' + h + '<div class="rz-r rz-sub"><span class="nm">Subtotal</span>' + (pctOn ? '<span class="pc"></span>' : '') + '<b>' + rxCant(sub, 'g') + '</b></div>';
+      });
+      b += '<div class="rz-r rz-tot"><span class="nm">Masa total</span>' + (pctOn ? '<span class="pc"></span>' : '') + '<b>' + rxCant(masa, 'g') + '</b></div>' + (f.batch > 0 ? '<div class="mu small" style="padding:6px 0">Rinde ≈ ' + rxNum(f.batch * k) + ' ' + esc(f.unidad) + '</div>' : '');
+    }
+  } else if(RX.tab === 'pro'){
+    const ps = f.pasos || [];
+    b = ps.length ? ps.map((x, i) => '<div class="rz-st"><div class="rz-no">' + (i + 1) + '</div><div class="rz-tx"><b>' + esc(x.t) + '</b>' + (x.x ? '<div>' + esc(x.x) + '</div>' : '') + ((x.tm || x.tp) ? '<div class="rz-tg">' + (x.tm ? '<span>⏱ ' + esc(x.tm) + '</span>' : '') + (x.tp ? '<span>🌡 ' + esc(x.tp) + '</span>' : '') + '</div>' : '') + '</div></div>').join('') :
+      '<div class="mu" style="padding:24px 4px">Todavía no hay pasos. Se agregan en Menú → Fichas de producto.</div>';
+  } else {
+    const c = rxCosto(f, k);
+    b = '<div class="rz-cost"><div class="rz-r"><span class="nm">Costo de esta tanda</span><b>' + money(c.tot) + '</b></div>' +
+      (c.und > 0 ? '<div class="rz-r"><span class="nm">Costo por unidad</span><b>' + money(c.unit) + '</b></div>' : '') +
+      '<div class="rz-r"><span class="nm">Food cost</span><b style="font-size:22px;color:' + (c.pct == null ? '#1f1f1d' : c.pct > 35 ? '#b3261e' : c.pct > 30 ? '#c77d00' : '#1d7a3a') + '">' + (c.pct == null ? (f.precio > 0 ? '—' : 'Falta precio de venta') : c.pct.toFixed(1).replace('.', ',') + ' %') + '</b></div>' +
+      (c.falta ? '<div class="mu small" style="color:#b3261e;padding-top:6px">Faltan precios o enlace al inventario en ' + c.falta + ' ingrediente(s): el costo está incompleto.</div>' : '') + '</div>';
+  }
+  return '<div class="rz-h"><b>' + esc(f.nombre) + '</b><button class="btn" data-act="rz-x">Cerrar</button></div>' +
+    '<div class="rz-tabs">' + tabs.map(t => '<button class="btn ' + (RX.tab === t[0] ? 'on' : '') + '" data-act="rz-tab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' +
+    '<div class="rz-body">' + b + '</div><div class="rz-foot"><button class="btn okb" data-act="rz-reg">' + ic('check', 26) + ' Registrar</button></div>';
+}
+function rxPaint(){
+  const f = RX.pid && fichaDe(RX.pid); if(!f) return;
+  const old = document.querySelector('#pr-modal-root .rz-body'), st = old ? old.scrollTop : 0;
+  openModal(rxHTML(f), 'rx'); const nb = document.querySelector('#pr-modal-root .rz-body'); if(nb) nb.scrollTop = st;
+}
+function abrirReceta(pid, tab){ RX.pid = pid; RX.k = 1; RX.tab = tab || 'rec'; rxPaint(); }
+function rxK(v){ RX.k = v; rxPaint(); }
+/* doble toque (iPhone/iPad no mandan dblclick de forma fiable): dos toques seguidos al mismo producto abren la receta */
+(function(){
+  let last = {pid:null, t:0};
+  document.addEventListener('pointerup', e => {
+    const c = e.target.closest && e.target.closest('#pr-reg .card[data-act="sel"]'); if(!c || S.screen !== 'main') return;
+    if(e.target.closest('[data-act="rz-ver"]')) return;
+    const now = Date.now(), pid = c.dataset.pid;
+    if(last.pid === pid && now - last.t < 380){ last = {pid:null, t:0}; S.lpAt = Date.now(); abrirReceta(pid); }
+    else last = {pid:pid, t:now};
+  }, true);
+})();
+const RX_PANETTONE = {
+  etapas:[
+    {n:'A. Prefermento', lin:[{nombre:'Harina de fuerza', cant:150, u:'g'}, {nombre:'Agua', cant:90, u:'g'}, {nombre:'Levadura seca instantánea', cant:0.5, u:'g'}]},
+    {n:'B. Amasijo final', lin:[{nombre:'Harina de fuerza', cant:350, u:'g'}, {nombre:'Agua', cant:85, u:'g'}, {nombre:'Huevos enteros', cant:100, u:'g'}, {nombre:'Yemas', cant:80, u:'g'}, {nombre:'Azúcar blanca', cant:125, u:'g'}, {nombre:'Mantequilla sin sal', cant:175, u:'g'}, {nombre:'Miel', cant:15, u:'g'}, {nombre:'Sal', cant:8, u:'g'}, {nombre:'Levadura seca osmotolerante', cant:5, u:'g'}, {nombre:'Vainilla', cant:5, u:'g'}, {nombre:'Ralladura de naranja y limón', cant:5, u:'g'}]},
+    {n:'C. Frutas', lin:[{nombre:'Pasas', cant:150, u:'g'}, {nombre:'Naranja confitada', cant:100, u:'g'}]}],
+  pasos:[
+    {t:'Prefermento — noche anterior', x:'Mezclar la harina, el agua y los 0,5 g de levadura. Tapar y fermentar entre 12 y 16 horas a 18-20 °C. Debe estar expandido, aromático y sin colapsar.', tm:'12–16 h', tp:'18–20 °C'},
+    {t:'Desarrollo inicial del gluten', x:'Colocar el prefermento, la harina restante, la levadura, los huevos y aproximadamente el 80% del agua del amasijo final. Amasar hasta conseguir una estructura elástica.'},
+    {t:'Incorporación de azúcar y yemas', x:'Incorporar el azúcar y las yemas en tres etapas. Añadir la miel, la sal y los aromas. Agregar el agua reservada solamente si la harina la admite.'},
+    {t:'Incorporación de mantequilla', x:'Añadir la mantequilla pomada, no derretida, en cuatro partes. Esperar que la masa absorba cada incorporación antes de continuar.'},
+    {t:'Prueba de membrana', x:'La masa debe estar lisa, brillante y extensible. Debemos poder formar una membrana casi transparente.', tp:'25–27 °C (masa final)'},
+    {t:'Incorporación de frutas', x:'Añadir las frutas a velocidad lenta, únicamente hasta distribuirlas. Las pasas deben estar bien escurridas y secas superficialmente. Dejar reposar la masa entre 45 y 60 minutos.', tm:'45–60 min'},
+    {t:'Pirlatura', x:'Dividir, prebolear, reposar 15 minutos y bolear nuevamente creando tensión superficial. Colocar en moldes de papel.', tm:'15 min'},
+    {t:'Fermentación final', x:'Humedad relativa aproximada del 75%. Entre 2 y 5 horas como referencia. La masa debe acercarse al borde del molde sin sobrefermentar.', tm:'2–5 h', tp:'27–28 °C'},
+    {t:'Horneado', x:'Comenzar las pruebas a 165-170 °C, sin vapor añadido. (Completar: tiempo según el peso de la pieza.)', tp:'165–170 °C'},
+    {t:'Enfriamiento invertido', x:'Atravesar la base con varillas metálicas inmediatamente después de hornear. Colgar boca abajo durante 8-12 horas, hasta enfriar completamente.', tm:'8–12 h'}]
+};
+function rxEditHTML(p){
+  const et = p.etapas || [], ps = p.pasos || [];
+  let h = '<div class="sec"><h3>Receta por etapas y proceso</h3><div class="mu small">Es lo que se ve al dar doble toque al producto. Si un ingrediente está enlazado al inventario (📦), también calcula el costo.</div>';
+  if(!et.length) h += '<button class="btn" data-act="rz-seed">📥 Cargar ejemplo: Panettone Morochos V1</button>';
+  et.forEach((e, ei) => {
+    h += '<div class="rz-ed"><div class="row"><input class="btn" style="flex:1;text-align:left" data-rzf="en" data-e="' + ei + '" maxlength="40" value="' + esc(e.n) + '"><button class="btn" data-act="rz-edel" data-e="' + ei + '" style="color:#b3261e;border-color:#b3261e;min-width:0">✕</button></div>';
+    (e.lin || []).forEach((l, li) => {
+      const fam = U_FAM[(mpDe(l.mid) || {}).unidad] || ['g', 'kg', 'ml', 'l', 'unidades'];
+      h += '<div class="row"><button class="btn" data-act="rz-link" data-e="' + ei + '" data-i="' + li + '" style="min-width:0" title="Enlazar al inventario">' + (l.mid ? '📦' : '🔗') + '</button><div style="flex:1;min-width:0">' + esc(l.nombre) + (l.mid ? '' : '<div class="mu small">sin enlace al inventario</div>') + '</div>' +
+        '<button class="btn val" data-act="rz-lnum" data-e="' + ei + '" data-i="' + li + '" style="min-width:0">' + fmt(l.cant || 0) + '</button><button class="btn" data-act="rz-luni" data-e="' + ei + '" data-i="' + li + '" style="min-width:56px">' + esc(l.u || 'g') + '</button>' +
+        '<button class="btn" data-act="rz-ldel" data-e="' + ei + '" data-i="' + li + '" style="color:#b3261e;border-color:#b3261e;min-width:0">✕</button></div>';
+    });
+    h += '<button class="btn" data-act="rz-ladd" data-e="' + ei + '">＋ Ingrediente</button></div>';
+  });
+  if(et.length || ps.length) h += '<button class="btn" data-act="rz-eadd">＋ Etapa</button>';
+  if(et.length) h += '<button class="btn sw ' + (p.sinpct ? '' : 'on') + '" data-act="ftog" data-f="sinpct"><span>Mostrar % panadero</span><b>' + (p.sinpct ? 'No' : 'Sí') + '</b></button>';
+  h += '<h3 style="margin-top:8px">Pasos del proceso</h3>';
+  ps.forEach((x, i) => {
+    h += '<div class="rz-ed"><div class="row"><b style="min-width:24px">' + (i + 1) + '</b><input class="btn" style="flex:1;text-align:left" data-rzf="pt" data-i="' + i + '" maxlength="60" placeholder="Título del paso" value="' + esc(x.t || '') + '">' +
+      '<button class="btn" data-act="rz-pmv" data-i="' + i + '" data-d="-1" style="min-width:0">↑</button><button class="btn" data-act="rz-pmv" data-i="' + i + '" data-d="1" style="min-width:0">↓</button><button class="btn" data-act="rz-pdel" data-i="' + i + '" style="color:#b3261e;border-color:#b3261e;min-width:0">✕</button></div>' +
+      '<textarea class="btn" data-rzf="px" data-i="' + i + '" rows="3" style="width:100%;text-align:left;padding:10px;height:auto" placeholder="Qué se hace">' + esc(x.x || '') + '</textarea>' +
+      '<div class="row"><input class="btn" style="flex:1;text-align:left" data-rzf="ptm" data-i="' + i + '" maxlength="30" placeholder="⏱ Tiempo (ej. 12–16 h)" value="' + esc(x.tm || '') + '"><input class="btn" style="flex:1;text-align:left" data-rzf="ptp" data-i="' + i + '" maxlength="30" placeholder="🌡 Temperatura" value="' + esc(x.tp || '') + '"></div></div>';
+  });
+  h += '<button class="btn" data-act="rz-padd">＋ Paso</button></div>';
+  return h;
+}
+function rxPicker(modo, e, i){
+  const dr = S.fd.draft, usados = rxLineas(dr).map(l => l.mid).filter(Boolean), lst = S.mp.slice().sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
+  openModal('<div class="mt">' + (modo === 'link' ? 'Enlazar con el inventario' : '¿Qué ingrediente lleva?') + '</div><div style="max-height:55vh;overflow:auto;display:flex;flex-direction:column;gap:6px">' +
+    lst.map(m => '<button class="btn" data-act="rz-pick" data-m="' + modo + '" data-e="' + e + '" data-i="' + (i == null ? '' : i) + '" data-mid="' + esc(m._id) + '" style="text-align:left">' + esc(m.nombre) + (usados.indexOf(m._id) >= 0 ? ' <span class="mu small">(ya usado)</span>' : '') + '</button>').join('') + '</div>' +
+    (modo === 'add' ? '<input id="rz-newname" class="btn" style="width:100%;text-align:left" maxlength="40" placeholder="…o escribe otro ingrediente (sin inventario)"><button class="btn pri" data-act="rz-pick" data-m="txt" data-e="' + e + '">Agregar sin enlace</button>' : '') +
+    '<button class="btn" data-act="mclose">Cancelar</button>');
+}
 function fichaDe(pid){
   const p = PROD_ALL.filter(x => x.id === pid)[0]; if(!p) return null;
   const d = S.fichas[pid], f = Object.assign(defaultFicha(p), d || {});
-  f.vida = Object.assign({ref:0, con:0, amb:0}, f.vida || {}); f.receta = (f.receta || []).map(r => Object.assign({}, r)); f.id = pid; f.seccion = p.seccion; f.guardada = !!d; return f;
+  f.vida = Object.assign({ref:0, con:0, amb:0}, f.vida || {}); f.receta = (f.receta || []).map(r => Object.assign({}, r)); f.etapas = (f.etapas || []).map(e => ({n:e.n, lin:(e.lin || []).map(l => Object.assign({}, l))})); f.pasos = (f.pasos || []).map(x => Object.assign({}, x)); f.id = pid; f.seccion = p.seccion; f.guardada = !!d; return f;
 }
 const money = n => '$' + (Math.round(n * 100) / 100).toFixed(2);
 const tieneVida = f => f.vida.ref > 0 || f.vida.con > 0 || f.vida.amb > 0;
@@ -1632,7 +1776,7 @@ function renderGrid(){
   let secPrev = '';
   g.innerHTML = prods.map((p, ix) => {
     const f = fichaDe(p.id), hd = (estacionDe(S.op).secciones.length > 1 && p.seccion !== secPrev) ? '<div class="gsec">' + esc(SECCION_NOMBRE[p.seccion] || p.seccion) + '</div>' : ''; secPrev = p.seccion;
-    return hd + '<button class="card' + (S.pid === p.id ? ' sel' : '') + (tieneVida(f) ? '' : ' falta') + '" data-act="sel" data-pid="' + p.id + '"><span class="tick">' + ic('check', 20) + '</span>' + phHTML(f) + '<div class="nm"><span class="pnum">' + (ix + 1) + '.</span> ' + esc(f.nombre) + '</div><div class="un">' + esc(f.presentacion) + '</div></button>';
+    return hd + '<button class="card' + (S.pid === p.id ? ' sel' : '') + (tieneVida(f) ? '' : ' falta') + '" data-act="sel" data-pid="' + p.id + '"><span class="tick">' + ic('check', 20) + '</span>' + ((f.etapas.length || f.pasos.length) ? '<span class="rzb" data-act="rz-ver" data-pid="' + p.id + '" aria-label="Ver receta">📖</span>' : '') + phHTML(f) + '<div class="nm"><span class="pnum">' + (ix + 1) + '.</span> ' + esc(f.nombre) + '</div><div class="un">' + esc(f.presentacion) + '</div></button>';
   }).join('');
 }
 /* ---------- ordenar productos: mantener presionado un producto → mover ---------- */
@@ -1702,7 +1846,7 @@ function renderPanel(){
     ? '<div class="chipv ' + cls + '">' + ic('clock', 26) + '<span>Vence ' + fd(vence, dias <= AVISO_DIAS_ROJO) + ' <small>· ' + dias + ' d · ' + MODOS[S.modo] + '</small></span></div>'
     : '<button class="chipv wn" style="border:0;font-family:inherit;text-align:left;cursor:pointer" data-act="ficha" data-pid="' + f.id + '">' + ic('clock', 26) + '<span>Falta la vida útil<br><small>Toca para configurar la ficha (sin etiqueta)</small></span></button>';
   el.innerHTML = '<div class="pcols"><div class="pc1">' +
-      '<div class="phead">' + phHTML(f, 'sm') + '<div><div class="nm">' + esc(f.nombre) + '</div><div class="un">' + esc(f.unidad) + ' · 1 batch = ' + fmt(f.batch) + '</div></div></div>' +
+      '<div class="phead">' + phHTML(f, 'sm') + '<div><div class="nm">' + esc(f.nombre) + '</div><div class="un">' + esc(f.unidad) + ' · 1 batch = ' + fmt(f.batch) + '</div></div>' + ((f.etapas.length || f.pasos.length) ? '<button class="btn" data-act="rz-ver" data-pid="' + f.id + '" style="margin-left:auto;min-width:0">📖 Receta</button>' : '') + '</div>' +
       '<div class="pq" id="pr-pq"><span class="n">' + cant + '</span><span class="u">' + esc(f.unidad) + '</span></div><div class="eq">' + eqt + '</div>' +
       '<div class="quick">' + qk.map((q, i) => '<button class="btn" data-act="quick" data-i="' + i + '">' + q.t + '</button>').join('') + '</div>' +
       '<button class="btn kbtog" data-act="kbd">' + ic('kbd', 24) + ' ' + (S.kbd ? 'Ocultar teclado' : 'Teclado numérico') + '</button>' +
@@ -1970,7 +2114,7 @@ function renderFichaEdit(){
       '<button class="btn sw ' + (p.solo_batch ? 'on' : '') + '" data-act="ftog" data-f="solo_batch"><span>Solo se produce por batch</span><b>' + (p.solo_batch ? 'Sí' : 'No') + '</b></button>' +
       '<button class="btn sw ' + (p.decimales ? 'on' : '') + '" data-act="ftog" data-f="decimales"><span>Permite decimales</span><b>' + (p.decimales ? 'Sí' : 'No') + '</b></button></div>' +
     '<div class="sec"><h3>Precio</h3>' + row('Precio de venta', 'precio', p.precio > 0 ? money(p.precio) : 'No aplica', '') + '<div class="mu small">Si el producto lleva precio, ponlo aquí y saldrá en la etiqueta. Si no, déjalo en «No aplica».</div></div>' +
-    recetaHTML(p) + '<div class="sec"><h3>Vida útil</h3>' + row('Refrigerado', 'vida.ref', dm('ref'), '') + row('Congelado', 'vida.con', dm('con'), '') + row('Ambiente', 'vida.amb', dm('amb'), '') +
+    recetaHTML(p) + rxEditHTML(p) + '<div class="sec"><h3>Vida útil</h3>' + row('Refrigerado', 'vida.ref', dm('ref'), '') + row('Congelado', 'vida.con', dm('con'), '') + row('Ambiente', 'vida.amb', dm('amb'), '') +
       '<div class="mu small">Conservación que aparece primero:</div><div class="modos">' + ['ref', 'con', 'amb'].filter(m => p.vida[m] > 0).map(m => '<button class="btn ' + (p.modo_defecto === m ? 'on' : '') + '" data-act="fdef" data-v="' + m + '">' + MODOS[m] + '</button>').join('') + '</div></div>' +
     '<div class="sec"><button class="btn" data-act="pdel" style="color:#b3261e;border-color:#b3261e">🗑 Eliminar este producto de la lista</button><div class="mu small">Solo se quita de la lista de este local. Lo ya registrado no se borra.</div></div></div>';
 }
@@ -1984,7 +2128,7 @@ function onPhoto(file){
 }
 function guardarFicha(){
   const d = S.fd; if(!d) return; const p = d.draft;
-  const doc = {id:p.id, nombre:p.nombre, presentacion:p.presentacion, unidad:p.unidad, codigo:p.codigo, decimales:p.decimales ? 1 : 0, batch:p.batch, solo_batch:p.solo_batch ? 1 : 0, por_etiqueta:p.por_etiqueta || 0, max:p.max || 0, precio:p.precio > 0 ? round2(p.precio) : 0, modo_defecto:p.modo_defecto, vida:p.vida, receta:(p.receta || []).filter(r => r.cant > 0).map(r => ({mid:r.mid, nombre:r.nombre, cant:r.cant, u:r.u})), foto:p.foto || null};
+  const doc = {id:p.id, nombre:p.nombre, presentacion:p.presentacion, unidad:p.unidad, codigo:p.codigo, decimales:p.decimales ? 1 : 0, batch:p.batch, solo_batch:p.solo_batch ? 1 : 0, por_etiqueta:p.por_etiqueta || 0, max:p.max || 0, precio:p.precio > 0 ? round2(p.precio) : 0, modo_defecto:p.modo_defecto, vida:p.vida, receta:rxRecetaPlana(p), etapas:(p.etapas || []).map(e => ({n:e.n, lin:(e.lin || []).filter(l => l.nombre).map(l => ({nombre:l.nombre, cant:l.cant || 0, u:l.u || 'g', mid:l.mid || ''}))})), pasos:(p.pasos || []).filter(x => (x.t || x.x)).map(x => ({t:x.t || '', x:x.x || '', tm:x.tm || '', tp:x.tp || ''})), sinpct:p.sinpct ? 1 : 0, foto:p.foto || null};
   Promise.resolve().then(() => STORE.guardarFicha(doc)).catch(e => { console.error(e); toast('No se pudo guardar la ficha'); });
   S.fichas[p.id] = doc; S.fd = null; S.screen = 'fichas'; render(); toast('Ficha guardada');
 }
@@ -2155,7 +2299,7 @@ function onClick(e){
     case 'reg': audio(); registrar(); break;
     case 'undo': deshacer(d.id); break;
     case 'menu': openMenu(); break;
-    case 'mclose': closeModal(); break;
+    case 'mclose': closeModal(); if(RX.pid && !document.querySelector('#pr-modal-root .rx')) { if(S.screen === 'main') RX.pid = null; } break;
     case 'adm': pedirCodigo(() => go('fichas')); break;
     case 'opt': { const k = d.k; if(k === 'sound'){ S.sound = !S.sound; LSset('sound', S.sound); } else if(k === 'size'){ S.size = S.size === 'g' ? 'n' : 'g'; LSset('size', S.size); layout(); } else if(k === 'prueba'){ const cambiar = () => { S.prueba = !S.prueba; S.regs = S.regs.filter(x => !x.prueba); toast(S.prueba ? 'Modo prueba ACTIVO: nada se guarda' : 'Modo prueba apagado'); renderTop(); openMenu(); }; if(S.prueba) cambiar(); else pedirCodigo(cambiar); break; } else if(k === 'zones'){ S.zones = !S.zones; layout(); } openMenu(); break; }
     case 'probar-impresora': probarImpresora(); break;
@@ -2203,15 +2347,41 @@ function onClick(e){
     case 'radd-ok': { const m = mpDe(d.mid); if(!m) break; const fam = U_FAM[m.unidad] || [m.unidad], u = fam[0];
       S.fd.draft.receta.push({mid:m._id, nombre:m.nombre, cant:0, u:u}); closeModal(); render();
       pedirNumero({titulo:'Cantidad de ' + m.nombre + ' por batch', unidad:u, valor:'', cero:false, dec:true, onOk:v => { const r = S.fd.draft.receta[S.fd.draft.receta.length - 1]; if(r) r.cant = v; render(); }}); break; }
+    case 'rz-ver': abrirReceta(d.pid); break;
+    case 'rz-x': RX.pid = null; closeModal(); break;
+    case 'rz-reg': { const pid = RX.pid; RX.pid = null; closeModal(); if(pid) selectProduct(pid); break; }
+    case 'rz-tab': { if(d.v === 'cos' && !(RX.costoUntil > Date.now()) && CODIGO_ADMIN > 0){ pedirNumero({titulo:'Código de manager', dec:false, cero:true, onOk:v => { if(v === CODIGO_ADMIN){ RX.costoUntil = Date.now() + 600000; RX.tab = 'cos'; } else { snd('err'); toast('Código incorrecto'); } rxPaint(); }}); break; } RX.tab = d.v; rxPaint(); break; }
+    case 'rz-hv': { const f = fichaDe(RX.pid), b = rxBaseH(f); rxK(d.v === 'base' || !(b > 0) ? 1 : (+d.v) / b); break; }
+    case 'rz-h': { const f = fichaDe(RX.pid), b = rxBaseH(f); pedirNumero({titulo:'¿Cuánta harina vas a usar?', unidad:'g', valor:rxNum(b * RX.k).replace(',', '.'), cero:false, dec:true, onOk:v => { RX.k = v / b; rxPaint(); }}); break; }
+    case 'rz-u': { const f = fichaDe(RX.pid); pedirNumero({titulo:'¿Cuántos ' + f.unidad + ' vas a hacer?', unidad:f.unidad, valor:rxNum(f.batch * RX.k).replace(',', '.'), cero:false, dec:true, onOk:v => { RX.k = v / f.batch; rxPaint(); }}); break; }
+    case 'rz-m': pedirNumero({titulo:'¿Cuántas tandas?', unidad:'×', valor:String(RX.k), cero:false, dec:true, onOk:v => { RX.k = v; rxPaint(); }}); break;
+    case 'rz-seed': { const dr = S.fd.draft; if(!(dr.etapas || []).length){ dr.etapas = JSON.parse(JSON.stringify(RX_PANETTONE.etapas)); } if(!(dr.pasos || []).length){ dr.pasos = JSON.parse(JSON.stringify(RX_PANETTONE.pasos)); } render(); break; }
+    case 'rz-eadd': { const dr = S.fd.draft; dr.etapas = dr.etapas || []; dr.etapas.push({n:'Etapa ' + (dr.etapas.length + 1), lin:[]}); render(); break; }
+    case 'rz-edel': { S.fd.draft.etapas.splice(+d.e, 1); render(); break; }
+    case 'rz-ladd': rxPicker('add', +d.e); break;
+    case 'rz-link': rxPicker('link', +d.e, +d.i); break;
+    case 'rz-pick': { const dr = S.fd.draft, e = dr.etapas[+d.e]; if(!e) break;
+      if(d.m === 'link'){ const m = mpDe(d.mid), l = e.lin[+d.i]; if(m && l){ l.mid = m._id; const fam = U_FAM[m.unidad] || [l.u]; if(fam.indexOf(l.u) < 0) l.u = fam[0]; } closeModal(); render(); break; }
+      let nm = '', mid = '', u = 'g'; if(d.m === 'txt'){ nm = (($('rz-newname') || {}).value || '').trim(); if(!nm){ toast('Escribe el nombre'); break; } } else { const m = mpDe(d.mid); if(!m) break; nm = m.nombre; mid = m._id; u = (U_FAM[m.unidad] || ['g'])[0]; }
+      e.lin.push({nombre:nm, cant:0, u:u, mid:mid}); const li = e.lin.length - 1; closeModal(); render();
+      pedirNumero({titulo:'Cantidad de ' + nm + ' (receta base)', unidad:u, valor:'', cero:false, dec:true, onOk:v => { e.lin[li].cant = v; render(); }}); break; }
+    case 'rz-lnum': { const l = S.fd.draft.etapas[+d.e].lin[+d.i]; pedirNumero({titulo:'Cantidad de ' + l.nombre, unidad:l.u, valor:l.cant || '', cero:false, dec:true, onOk:v => { l.cant = v; render(); }}); break; }
+    case 'rz-luni': { const l = S.fd.draft.etapas[+d.e].lin[+d.i], fam = U_FAM[(mpDe(l.mid) || {}).unidad] || ['g', 'kg', 'ml', 'l', 'unidades']; const nu = fam[(fam.indexOf(l.u) + 1) % fam.length]; l.cant = Math.round(l.cant * (U_RB[l.u] || 1) / (U_RB[nu] || 1) * 1000) / 1000; l.u = nu; render(); break; }
+    case 'rz-ldel': { S.fd.draft.etapas[+d.e].lin.splice(+d.i, 1); render(); break; }
+    case 'rz-padd': { const dr = S.fd.draft; dr.pasos = dr.pasos || []; dr.pasos.push({t:'', x:'', tm:'', tp:''}); render(); break; }
+    case 'rz-pdel': { S.fd.draft.pasos.splice(+d.i, 1); render(); break; }
+    case 'rz-pmv': { const ps = S.fd.draft.pasos, i = +d.i, j = i + (+d.d); if(j >= 0 && j < ps.length){ const t = ps[i]; ps[i] = ps[j]; ps[j] = t; render(); } break; }
     case 'kk': kpKey(d.k); break;
     case 'kok': kpOk(); break;
-    case 'kcancel': closeModal(); K.o = null; break;
+    case 'kcancel': closeModal(); K.o = null; if(RX.pid) rxPaint(); break;
   }
 }
 
 /* ═══ 5. ARRANQUE: Morochos OS llama a PRODREG.init() al entrar ═══ */
 document.addEventListener('click', onClick, false);
 document.addEventListener('input', e => { if(e.target && e.target.id === 'pf-pres' && S.fd){ S.fd.draft.presentacion = e.target.value.replace(/[|]/g, ' ').trim(); } if(e.target && e.target.id === 'pf-nom' && S.fd){ const v = e.target.value.replace(/[|]/g, ' '); if(v.trim()) S.fd.draft.nombre = v.trim(); } });
+document.addEventListener('input', e => { const t = e.target; if(!t || !t.dataset || !t.dataset.rzf || !S.fd) return; const dr = S.fd.draft, f = t.dataset.rzf, v = String(t.value || '').replace(/[|]/g, ' ');
+  if(f === 'en'){ dr.etapas[+t.dataset.e].n = v; } else { const x = dr.pasos[+t.dataset.i]; if(!x) return; if(f === 'pt') x.t = v; else if(f === 'px') x.x = v; else if(f === 'ptm') x.tm = v; else if(f === 'ptp') x.tp = v; } });
 document.addEventListener('change', e => { if(e.target && e.target.id === 'pr-ficha-foto' && e.target.files && e.target.files[0] && S.fd) onPhoto(e.target.files[0]); });
 window.addEventListener('resize', layout);
 if(window.ResizeObserver) new ResizeObserver(() => layout()).observe(R());
