@@ -577,7 +577,7 @@
   #pr-root .rzb{position:absolute;top:6px;right:6px;z-index:3;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.92);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:18px}
   #pr-root .pr-modal.rx{max-width:860px;height:100%;padding:0;gap:0;overflow:hidden}
   #pr-root .rz-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--bd)} #pr-root .rz-h b{flex:1;font-size:22px}
-  #pr-root .rz-tabs{display:flex;gap:8px;padding:10px 16px} #pr-root .rz-tabs .btn{flex:1;min-height:calc(var(--u)*48px)}
+  #pr-root .rz-tabs{display:flex;gap:8px;padding:10px 16px} #pr-root .rz-tabs .btn{flex:1;white-space:nowrap;padding:0 6px;min-height:calc(var(--u)*48px)}
   #pr-root .rz-body{flex:1;overflow:auto;padding:0 16px 10px;-webkit-overflow-scrolling:touch}
   #pr-root .rz-foot{padding:10px 16px;border-top:1px solid var(--bd)} #pr-root .rz-foot .btn{width:100%;min-height:calc(var(--u)*64px);font-size:22px}
   #pr-root .rz-ctl{display:flex;flex-direction:column;gap:8px;padding:4px 0 6px} #pr-root .rz-l{font-size:14px;font-weight:700;color:var(--mu)}
@@ -586,7 +586,7 @@
   #pr-root .rz-et{font-size:18px;font-weight:800;margin:16px 0 2px}
   #pr-root .rz-r{display:flex;align-items:baseline;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd);font-size:18px} #pr-root .rz-r .nm{flex:1;min-width:0} #pr-root .rz-r .pc{color:var(--mu);min-width:64px;text-align:right;font-size:16px} #pr-root .rz-r b{min-width:84px;text-align:right}
   #pr-root .rz-sub{color:var(--mu);font-size:16px} #pr-root .rz-tot{font-size:20px;font-weight:800;border-bottom:0;border-top:2px solid var(--bd);margin-top:8px}
-  #pr-root .rz-st{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd);font-size:17px;line-height:1.35} #pr-root .rz-no{flex:0 0 34px;height:34px;border-radius:50%;background:var(--ac);color:var(--acfg);font-weight:800;display:flex;align-items:center;justify-content:center} #pr-root .rz-tx{flex:1;min-width:0} #pr-root .rz-tx b{display:block;font-size:19px;margin-bottom:2px}
+  #pr-root .rz-st{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid var(--bd);font-size:17px;line-height:1.4;align-items:flex-start} #pr-root .rz-ph{flex:0 0 auto;width:92px;height:92px;object-fit:cover;border-radius:14px;background:var(--acbg)} @media(min-width:700px){#pr-root .rz-st .rz-ph{width:130px;height:130px}} #pr-root .rz-no{display:none} #pr-root .rz-tx{flex:1;min-width:0} #pr-root .rz-tx b{display:block;font-size:19px;margin-bottom:3px}
   #pr-root .rz-tg{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px} #pr-root .rz-tg span{background:var(--acbg);border-radius:10px;padding:3px 10px;font-size:15px;font-weight:700}
   #pr-root .rz-ed{border:1px solid var(--bd);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
   #pr-root .pr-back{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:60;display:flex;align-items:center;justify-content:center;padding:12px}
@@ -1625,7 +1625,7 @@ function rxHTML(f){
     }
   } else if(RX.tab === 'pro'){
     const ps = f.pasos || [];
-    b = ps.length ? ps.map((x, i) => '<div class="rz-st"><div class="rz-no">' + (i + 1) + '</div><div class="rz-tx"><b>' + esc(x.t) + '</b>' + (x.x ? '<div>' + esc(x.x) + '</div>' : '') + ((x.tm || x.tp) ? '<div class="rz-tg">' + (x.tm ? '<span>⏱ ' + esc(x.tm) + '</span>' : '') + (x.tp ? '<span>🌡 ' + esc(x.tp) + '</span>' : '') + '</div>' : '') + '</div></div>').join('') :
+    b = ps.length ? ps.map((x, i) => '<div class="rz-st">' + (x.f ? '<img class="rz-ph" src="' + x.f + '" alt="">' : '') + '<div class="rz-tx"><b>' + (i < 9 ? '0' : '') + (i + 1) + '. ' + esc(x.t) + '</b>' + (x.x ? '<div>' + esc(x.x) + '</div>' : '') + ((x.tm || x.tp) ? '<div class="rz-tg">' + (x.tm ? '<span>⏱ ' + esc(x.tm) + '</span>' : '') + (x.tp ? '<span>🌡 ' + esc(x.tp) + '</span>' : '') + '</div>' : '') + '</div></div>').join('') :
       '<div class="mu" style="padding:24px 4px">Todavía no hay pasos. Se agregan en Menú → Fichas de producto.</div>';
   } else {
     const c = rxCosto(f, k);
@@ -1693,6 +1693,7 @@ function rxEditHTML(p){
   ps.forEach((x, i) => {
     h += '<div class="rz-ed"><div class="row"><b style="min-width:24px">' + (i + 1) + '</b><input class="btn" style="flex:1;text-align:left" data-rzf="pt" data-i="' + i + '" maxlength="60" placeholder="Título del paso" value="' + esc(x.t || '') + '">' +
       '<button class="btn" data-act="rz-pmv" data-i="' + i + '" data-d="-1" style="min-width:0">↑</button><button class="btn" data-act="rz-pmv" data-i="' + i + '" data-d="1" style="min-width:0">↓</button><button class="btn" data-act="rz-pdel" data-i="' + i + '" style="color:#b3261e;border-color:#b3261e;min-width:0">✕</button></div>' +
+      '<div class="row"><label class="btn" for="rz-foto-' + i + '" style="flex:1">' + ic('camera', 22) + ' ' + (x.f ? 'Cambiar foto' : 'Foto del paso') + '</label><input id="rz-foto-' + i + '" data-rzfoto="' + i + '" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px">' + (x.f ? '<img class="rz-ph" style="width:56px;height:56px" src="' + x.f + '" alt=""><button class="btn" data-act="rz-fdel" data-i="' + i + '" style="min-width:0">Quitar</button>' : '') + '</div>' +
       '<textarea class="btn" data-rzf="px" data-i="' + i + '" rows="3" style="width:100%;text-align:left;padding:10px;height:auto" placeholder="Qué se hace">' + esc(x.x || '') + '</textarea>' +
       '<div class="row"><input class="btn" style="flex:1;text-align:left" data-rzf="ptm" data-i="' + i + '" maxlength="30" placeholder="⏱ Tiempo (ej. 12–16 h)" value="' + esc(x.tm || '') + '"><input class="btn" style="flex:1;text-align:left" data-rzf="ptp" data-i="' + i + '" maxlength="30" placeholder="🌡 Temperatura" value="' + esc(x.tp || '') + '"></div></div>';
   });
@@ -2128,7 +2129,7 @@ function onPhoto(file){
 }
 function guardarFicha(){
   const d = S.fd; if(!d) return; const p = d.draft;
-  const doc = {id:p.id, nombre:p.nombre, presentacion:p.presentacion, unidad:p.unidad, codigo:p.codigo, decimales:p.decimales ? 1 : 0, batch:p.batch, solo_batch:p.solo_batch ? 1 : 0, por_etiqueta:p.por_etiqueta || 0, max:p.max || 0, precio:p.precio > 0 ? round2(p.precio) : 0, modo_defecto:p.modo_defecto, vida:p.vida, receta:rxRecetaPlana(p), etapas:(p.etapas || []).map(e => ({n:e.n, lin:(e.lin || []).filter(l => l.nombre).map(l => ({nombre:l.nombre, cant:l.cant || 0, u:l.u || 'g', mid:l.mid || ''}))})), pasos:(p.pasos || []).filter(x => (x.t || x.x)).map(x => ({t:x.t || '', x:x.x || '', tm:x.tm || '', tp:x.tp || ''})), sinpct:p.sinpct ? 1 : 0, foto:p.foto || null};
+  const doc = {id:p.id, nombre:p.nombre, presentacion:p.presentacion, unidad:p.unidad, codigo:p.codigo, decimales:p.decimales ? 1 : 0, batch:p.batch, solo_batch:p.solo_batch ? 1 : 0, por_etiqueta:p.por_etiqueta || 0, max:p.max || 0, precio:p.precio > 0 ? round2(p.precio) : 0, modo_defecto:p.modo_defecto, vida:p.vida, receta:rxRecetaPlana(p), etapas:(p.etapas || []).map(e => ({n:e.n, lin:(e.lin || []).filter(l => l.nombre).map(l => ({nombre:l.nombre, cant:l.cant || 0, u:l.u || 'g', mid:l.mid || ''}))})), pasos:(p.pasos || []).filter(x => (x.t || x.x)).map(x => ({t:x.t || '', x:x.x || '', tm:x.tm || '', tp:x.tp || '', f:x.f || ''})), sinpct:p.sinpct ? 1 : 0, foto:p.foto || null};
   Promise.resolve().then(() => STORE.guardarFicha(doc)).catch(e => { console.error(e); toast('No se pudo guardar la ficha'); });
   S.fichas[p.id] = doc; S.fd = null; S.screen = 'fichas'; render(); toast('Ficha guardada');
 }
@@ -2369,6 +2370,7 @@ function onClick(e){
     case 'rz-luni': { const l = S.fd.draft.etapas[+d.e].lin[+d.i], fam = U_FAM[(mpDe(l.mid) || {}).unidad] || ['g', 'kg', 'ml', 'l', 'unidades']; const nu = fam[(fam.indexOf(l.u) + 1) % fam.length]; l.cant = Math.round(l.cant * (U_RB[l.u] || 1) / (U_RB[nu] || 1) * 1000) / 1000; l.u = nu; render(); break; }
     case 'rz-ldel': { S.fd.draft.etapas[+d.e].lin.splice(+d.i, 1); render(); break; }
     case 'rz-padd': { const dr = S.fd.draft; dr.pasos = dr.pasos || []; dr.pasos.push({t:'', x:'', tm:'', tp:''}); render(); break; }
+    case 'rz-fdel': { S.fd.draft.pasos[+d.i].f = ''; render(); break; }
     case 'rz-pdel': { S.fd.draft.pasos.splice(+d.i, 1); render(); break; }
     case 'rz-pmv': { const ps = S.fd.draft.pasos, i = +d.i, j = i + (+d.d); if(j >= 0 && j < ps.length){ const t = ps[i]; ps[i] = ps[j]; ps[j] = t; render(); } break; }
     case 'kk': kpKey(d.k); break;
@@ -2382,7 +2384,10 @@ document.addEventListener('click', onClick, false);
 document.addEventListener('input', e => { if(e.target && e.target.id === 'pf-pres' && S.fd){ S.fd.draft.presentacion = e.target.value.replace(/[|]/g, ' ').trim(); } if(e.target && e.target.id === 'pf-nom' && S.fd){ const v = e.target.value.replace(/[|]/g, ' '); if(v.trim()) S.fd.draft.nombre = v.trim(); } });
 document.addEventListener('input', e => { const t = e.target; if(!t || !t.dataset || !t.dataset.rzf || !S.fd) return; const dr = S.fd.draft, f = t.dataset.rzf, v = String(t.value || '').replace(/[|]/g, ' ');
   if(f === 'en'){ dr.etapas[+t.dataset.e].n = v; } else { const x = dr.pasos[+t.dataset.i]; if(!x) return; if(f === 'pt') x.t = v; else if(f === 'px') x.x = v; else if(f === 'ptm') x.tm = v; else if(f === 'ptp') x.tp = v; } });
-document.addEventListener('change', e => { if(e.target && e.target.id === 'pr-ficha-foto' && e.target.files && e.target.files[0] && S.fd) onPhoto(e.target.files[0]); });
+document.addEventListener('change', e => { const t = e.target; if(t && t.dataset && t.dataset.rzfoto !== undefined && t.files && t.files[0] && S.fd){ const i = +t.dataset.rzfoto, img = new Image(), url = URL.createObjectURL(t.files[0]);
+  img.onload = () => { const sc = Math.min(1, 480 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const x = S.fd.draft.pasos[i]; if(x){ x.f = c.toDataURL('image/jpeg', 0.7); } URL.revokeObjectURL(url); render(); }; img.onerror = () => toast('No se pudo leer esa foto'); img.src = url; return; }
+ if(e.target && e.target.id === 'pr-ficha-foto' && e.target.files && e.target.files[0] && S.fd) onPhoto(e.target.files[0]); });
 window.addEventListener('resize', layout);
 if(window.ResizeObserver) new ResizeObserver(() => layout()).observe(R());
 function refrescar(){ if(S.screen === 'main'){ const pn = $('#pr-panel'); if(pn) { renderGrid(); renderPanel(); } else render(); } else render(); renderTop(); }
