@@ -551,6 +551,12 @@
   #pr-root .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
   #pr-root .rline{display:flex;align-items:center;gap:8px}
   #pr-root .rn{flex:1;font-weight:700}
+  #pr-root .ftop{display:grid;grid-template-columns:minmax(0,1fr) 150px;grid-template-areas:"n f" "p f";grid-template-rows:auto 1fr;gap:10px 16px;align-items:start} #pr-root .ftop .fcol{display:flex;flex-direction:column;gap:6px;min-width:0} #pr-root .ftop .fn{grid-area:n} #pr-root .ftop .fp{grid-area:p} #pr-root .ftop .fph{grid-area:f} #pr-root .ftop .fph .ph.big{width:100%;height:126px} #pr-root .ftop .fbt{display:flex;flex-direction:column;gap:6px} #pr-root .ftop .fph .btn{min-height:calc(var(--u)*46px);width:100%}
+  @media(min-width:760px){#pr-root .ftop{grid-template-columns:minmax(0,1fr) 260px} #pr-root .ftop .fph .ph.big{height:170px} #pr-root .ftop .fbt{flex-direction:row} #pr-root .ftop .fbt .btn{flex:1}}
+  #pr-root .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #pr-root .screen.fe{max-width:1500px;margin:0 auto;width:100%}
+  @media(min-width:760px){#pr-root .screen.fe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start;grid-auto-flow:row dense} #pr-root .screen.fe>.sec{margin:0;align-self:start} #pr-root .screen.fe>.f-full{grid-column:1/-1} #pr-root .screen.fe>.f-tall{grid-row:span 2} #pr-root .fe .row .btn.val{white-space:normal;text-align:center}}
+  
   #pr-root .fotorow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
   #pr-root .col{display:flex;flex-direction:column;gap:8px}
   #pr-root .reg-item{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
@@ -588,7 +594,7 @@
   #pr-root .rz-sub{color:var(--mu);font-size:16px} #pr-root .rz-tot{font-size:20px;font-weight:800;border-bottom:0;border-top:2px solid var(--bd);margin-top:8px}
   #pr-root .rz-st{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid var(--bd);font-size:17px;line-height:1.4;align-items:flex-start} #pr-root .rz-ph{flex:0 0 auto;width:92px;height:92px;object-fit:cover;border-radius:14px;background:var(--acbg)} @media(min-width:700px){#pr-root .rz-st .rz-ph{width:130px;height:130px}} #pr-root .rz-no{display:none} #pr-root .rz-tx{flex:1;min-width:0} #pr-root .rz-tx b{display:block;font-size:19px;margin-bottom:3px}
   #pr-root .rz-tg{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px} #pr-root .rz-tg span{background:var(--acbg);border-radius:10px;padding:3px 10px;font-size:15px;font-weight:700}
-  #pr-root .rz-ed{border:1px solid var(--bd);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+  #pr-root .rz-ed{border:1px solid var(--bd);border-left:6px solid var(--ac);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px} #pr-root .rz-ed input[data-rzf="en"],#pr-root .rz-ed input[data-rzf="pt"]{font-weight:800;font-size:19px} #pr-root .rz-pn{font-size:20px;white-space:nowrap;color:var(--ac)}
   #pr-root .pr-back{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:60;display:flex;align-items:center;justify-content:center;padding:12px}
   #pr-root .pr-modal{background:var(--s1);border-radius:20px;width:100%;max-width:520px;max-height:100%;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
   #pr-root .pr-modal.wide{max-width:720px}
@@ -1559,7 +1565,7 @@ function costoReceta(p){
 }
 function recetaHTML(p){
   const rec = p.receta || [], c = costoReceta(p);
-  let h = '<div class="sec"><h3>Receta y costo (para 1 batch = ' + fmt(p.batch) + ' ' + esc(p.unidad) + ')</h3>';
+  let h = '<div class="sec f-full"><h3>Receta y costo (para 1 batch = ' + fmt(p.batch) + ' ' + esc(p.unidad) + ')</h3>';
   if(!rec.length) h += '<div class="mu small">Agrega los insumos que lleva un batch. El precio se toma de Inventario › Panadería › Materia prima.</div>';
   rec.forEach((r, i) => {
     const m = mpDe(r.mid), cl = costoLinea(r), fam = U_FAM[m ? m.unidad : ''] || [r.u];
@@ -1601,7 +1607,7 @@ function rxCosto(f, k){
   return {tot:tot, unit:unit, und:und, falta:falta, n:n, pct:(f.precio > 0 && tot > 0 && und > 0) ? unit / f.precio * 100 : null};
 }
 function rxHTML(f){
-  const base = rxBaseH(f), k = RX.k, tabs = [['rec', 'Receta'], ['pro', 'Proceso'], ['cos', (RX.costoUntil > Date.now() || !(CODIGO_ADMIN > 0)) ? 'Costo' : '🔒 Costo']];
+  const base = rxBaseH(f), k = RX.k, tabs = [['rec', 'Ingredientes'], ['pro', 'Proceso'], ['cos', (RX.costoUntil > Date.now() || !(CODIGO_ADMIN > 0)) ? 'Costo' : '🔒 Costo']];
   const H = base * k, pctOn = base > 0 && !f.sinpct;
   let b = '';
   if(RX.tab === 'rec'){
@@ -1675,7 +1681,7 @@ const RX_PANETTONE = {
 };
 function rxEditHTML(p){
   const et = p.etapas || [], ps = p.pasos || [];
-  let h = '<div class="sec"><h3>Receta por etapas y proceso</h3><div class="mu small">Es lo que se ve al dar doble toque al producto. Si un ingrediente está enlazado al inventario (📦), también calcula el costo.</div>';
+  let h = '<div class="sec f-full"><h3>Ingredientes</h3><div class="mu small">Se ven al dar doble toque al producto. Enlaza cada ingrediente al inventario (📦) para calcular el costo.</div>';
   if(!et.length) h += '<button class="btn" data-act="rz-seed">📥 Cargar ejemplo: Panettone Morochos V1</button>';
   et.forEach((e, ei) => {
     h += '<div class="rz-ed"><div class="row"><input class="btn" style="flex:1;text-align:left" data-rzf="en" data-e="' + ei + '" maxlength="40" value="' + esc(e.n) + '"><button class="btn" data-act="rz-edel" data-e="' + ei + '" style="color:#b3261e;border-color:#b3261e;min-width:0">✕</button></div>';
@@ -1689,9 +1695,9 @@ function rxEditHTML(p){
   });
   if(et.length || ps.length) h += '<button class="btn" data-act="rz-eadd">＋ Etapa</button>';
   if(et.length) h += '<button class="btn sw ' + (p.sinpct ? '' : 'on') + '" data-act="ftog" data-f="sinpct"><span>Mostrar % panadero</span><b>' + (p.sinpct ? 'No' : 'Sí') + '</b></button>';
-  h += '<h3 style="margin-top:8px">Pasos del proceso</h3>';
+  h += '</div><div class="sec f-full"><h3>Proceso</h3>';
   ps.forEach((x, i) => {
-    h += '<div class="rz-ed"><div class="row"><b style="min-width:24px">' + (i + 1) + '</b><input class="btn" style="flex:1;text-align:left" data-rzf="pt" data-i="' + i + '" maxlength="60" placeholder="Título del paso" value="' + esc(x.t || '') + '">' +
+    h += '<div class="rz-ed"><div class="row"><b class="rz-pn">Paso ' + (i + 1) + '</b><input class="btn" style="flex:1;text-align:left" data-rzf="pt" data-i="' + i + '" maxlength="60" placeholder="Título del paso" value="' + esc(x.t || '') + '">' +
       '<button class="btn" data-act="rz-pmv" data-i="' + i + '" data-d="-1" style="min-width:0">↑</button><button class="btn" data-act="rz-pmv" data-i="' + i + '" data-d="1" style="min-width:0">↓</button><button class="btn" data-act="rz-pdel" data-i="' + i + '" style="color:#b3261e;border-color:#b3261e;min-width:0">✕</button></div>' +
       '<div class="row"><label class="btn" for="rz-foto-' + i + '" style="flex:1">' + ic('camera', 22) + ' ' + (x.f ? 'Cambiar foto' : 'Foto del paso') + '</label><input id="rz-foto-' + i + '" data-rzfoto="' + i + '" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px">' + (x.f ? '<img class="rz-ph" style="width:56px;height:56px" src="' + x.f + '" alt=""><button class="btn" data-act="rz-fdel" data-i="' + i + '" style="min-width:0">Quitar</button>' : '') + '</div>' +
       '<textarea class="btn" data-rzf="px" data-i="' + i + '" rows="3" style="width:100%;text-align:left;padding:10px;height:auto" placeholder="Qué se hace">' + esc(x.x || '') + '</textarea>' +
@@ -2105,19 +2111,19 @@ function renderFichaEdit(){
   const d = S.fd, p = d.draft, foto = !!p.foto;
   const row = (lbl, f, val, unit) => '<div class="row"><div>' + lbl + '</div><button class="btn val" data-act="fnum" data-f="' + f + '">' + val + (unit ? ' ' + unit : '') + '</button></div>';
   const dm = m => p.vida[m] > 0 ? p.vida[m] + ' días' : 'No aplica';
-  return '<div class="subbar"><button class="btn" data-act="ficha-cancel">Cancelar</button><div class="subt">' + esc(p.nombre) + '</div><button class="btn okb" data-act="ficha-save">Guardar</button></div><div class="screen">' +
-    '<div class="sec"><h3>Nombre del producto</h3><input id="pf-nom" class="btn" style="width:100%;text-align:left" maxlength="40" value="' + esc(p.nombre) + '">' +
-    '<h3 style="margin-top:12px">Presentación</h3><input id="pf-pres" class="btn" style="width:100%;text-align:left" maxlength="30" placeholder="Ej. 12u, funda 1 lb" value="' + esc(p.presentacion || '') + '"></div>' +
-    '<div class="sec"><h3>Foto</h3><div class="fotorow">' + phHTML(p, 'big') + '<div class="col"><label class="btn pri" for="pr-ficha-foto">' + ic('camera', 24) + ' Tomar o elegir foto</label><input id="pr-ficha-foto" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px">' + (foto ? '<button class="btn" data-act="foto-del">Quitar foto</button>' : '') + '</div></div></div>' +
-    '<div class="sec"><h3>Cantidades (' + esc(p.unidad) + ')</h3>' +
+  return '<div class="subbar"><button class="btn" data-act="ficha-cancel">Cancelar</button><div class="subt">' + esc(p.nombre) + '</div><button class="btn okb" data-act="ficha-save">Guardar</button></div><div class="screen fe">' +
+    '<div class="sec f-full"><div class="ftop"><div class="fcol fn"><h3>Nombre del producto</h3><input id="pf-nom" class="btn" style="width:100%;text-align:left" maxlength="40" value="' + esc(p.nombre) + '"></div>' +
+    '<div class="fcol fp"><h3>Presentación</h3><input id="pf-pres" class="btn" style="width:100%;max-width:170px;text-align:left" maxlength="10" placeholder="Ej. 12u" value="' + esc(p.presentacion || '') + '"></div>' +
+    '<div class="fcol fph"><h3>Foto</h3>' + phHTML(p, 'big') + '<div class="fbt"><label class="btn pri" for="pr-ficha-foto">' + ic('camera', 22) + ' ' + (foto ? 'Cambiar' : 'Foto') + '</label><input id="pr-ficha-foto" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px">' + (foto ? '<button class="btn" data-act="foto-del">Quitar</button>' : '') + '</div></div></div></div>' +
+    '<div class="sec f-tall"><h3>Cantidades (' + esc(p.unidad) + ')</h3>' +
       row('Batch estándar', 'batch', fmt(p.batch), p.unidad) + row('Avisar si pasa de', 'max', p.max > 0 ? fmt(p.max) : '3 batches', p.max > 0 ? p.unidad : '') +
       row('Unidades por paquete (1 etiqueta por paquete)', 'por_etiqueta', p.por_etiqueta > 0 ? fmt(p.por_etiqueta) : 'Sin paquete: 1 etiqueta', p.por_etiqueta > 0 ? p.unidad : '') +
-      '<button class="btn sw ' + (p.solo_batch ? 'on' : '') + '" data-act="ftog" data-f="solo_batch"><span>Solo se produce por batch</span><b>' + (p.solo_batch ? 'Sí' : 'No') + '</b></button>' +
-      '<button class="btn sw ' + (p.decimales ? 'on' : '') + '" data-act="ftog" data-f="decimales"><span>Permite decimales</span><b>' + (p.decimales ? 'Sí' : 'No') + '</b></button></div>' +
+      '<div class="r2"><button class="btn sw ' + (p.solo_batch ? 'on' : '') + '" data-act="ftog" data-f="solo_batch"><span>Solo por batch</span><b>' + (p.solo_batch ? 'Sí' : 'No') + '</b></button>' +
+      '<button class="btn sw ' + (p.decimales ? 'on' : '') + '" data-act="ftog" data-f="decimales"><span>Permite decimales</span><b>' + (p.decimales ? 'Sí' : 'No') + '</b></button></div></div>' +
     '<div class="sec"><h3>Precio</h3>' + row('Precio de venta', 'precio', p.precio > 0 ? money(p.precio) : 'No aplica', '') + '<div class="mu small">Si el producto lleva precio, ponlo aquí y saldrá en la etiqueta. Si no, déjalo en «No aplica».</div></div>' +
-    recetaHTML(p) + rxEditHTML(p) + '<div class="sec"><h3>Vida útil</h3>' + row('Refrigerado', 'vida.ref', dm('ref'), '') + row('Congelado', 'vida.con', dm('con'), '') + row('Ambiente', 'vida.amb', dm('amb'), '') +
+    '<div class="sec"><h3>Vida útil</h3>' + row('Refrigerado', 'vida.ref', dm('ref'), '') + row('Congelado', 'vida.con', dm('con'), '') + row('Ambiente', 'vida.amb', dm('amb'), '') +
       '<div class="mu small">Conservación que aparece primero:</div><div class="modos">' + ['ref', 'con', 'amb'].filter(m => p.vida[m] > 0).map(m => '<button class="btn ' + (p.modo_defecto === m ? 'on' : '') + '" data-act="fdef" data-v="' + m + '">' + MODOS[m] + '</button>').join('') + '</div></div>' +
-    '<div class="sec"><button class="btn" data-act="pdel" style="color:#b3261e;border-color:#b3261e">🗑 Eliminar este producto de la lista</button><div class="mu small">Solo se quita de la lista de este local. Lo ya registrado no se borra.</div></div></div>';
+    (((p.etapas || []).length || !(p.receta || []).length) ? '' : recetaHTML(p)) + rxEditHTML(p) +     '<div class="sec f-full"><button class="btn" data-act="pdel" style="color:#b3261e;border-color:#b3261e">🗑 Eliminar este producto de la lista</button><div class="mu small">Solo se quita de la lista de este local. Lo ya registrado no se borra.</div></div></div>';
 }
 const getField = (o, f) => f.indexOf('.') >= 0 ? o[f.split('.')[0]][f.split('.')[1]] : o[f];
 const setField = (o, f, v) => { if(f.indexOf('.') >= 0) o[f.split('.')[0]][f.split('.')[1]] = v; else o[f] = v; };
