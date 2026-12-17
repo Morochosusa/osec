@@ -4624,9 +4624,9 @@ function eqrSuscribir(){
   onSnapshot(query(collection(db,'equipo_reportes'),where('local','==',dispositivo.local)),s=>{EQR.rep=s.docs.map(d=>({id:d.id,...d.data()}));if(document.body.dataset.page==='equipo')renderEquipo();},e=>{console.error('equipo_reportes',e);});
   onSnapshot(query(collection(db,'equipos_ec'),where('local','==',dispositivo.local)),s=>{EQR.cat=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.archivado);if(document.body.dataset.page==='equipo')renderEquipo();},e=>{console.error('equipos_ec',e);});
 }
-const eqrAbiertos=nom=>EQR.rep.filter(r=>r.estado!=='resuelto'&&r.estacion===estMod.equipo&&String(r.equipo||'').toLowerCase()===String(nom||'').toLowerCase());
-function eqrEstadoDe(nom,base){
-  const a=eqrAbiertos(nom);if(!a.length)return {t:base||'Bueno',c:'ok'};
+const eqrAbiertos=(nom,cod)=>EQR.rep.filter(r=>r.estado!=='resuelto'&&r.estacion===estMod.equipo&&(cod?r.codigo===cod:String(r.equipo||'').toLowerCase()===String(nom||'').toLowerCase()));
+function eqrEstadoDe(nom,base,cod){
+  const a=eqrAbiertos(nom,cod);if(!a.length)return {t:base||'Bueno',c:'ok'};
   if(a.some(r=>r.tipo==='danado'))return {t:'Dañado',c:'er'};
   if(a.some(r=>r.tipo==='perdido'))return {t:'Perdido',c:'er'};
   return {t:'Con novedad',c:'wn'};
@@ -4635,17 +4635,18 @@ function renderEquipo(){
   const tbody=document.getElementById('equipo-tbody');if(!tbody)return;eqrSuscribir();
   if(!EST_EQUIPO.includes(estMod.equipo)){estMod.equipo=EST_EQUIPO[2];pintarAreas('equipo');}
   // La lista sale de Firebase (equipos_ec, la carga Manager EC). Mientras no haya ninguna cargada, se muestra la lista anterior.
-  const lista=EQR.cat&&EQR.cat.length?EQR.cat.filter(x=>x.estacion===estMod.equipo).map(x=>({nombre:x.nombre,cant:x.cantidad==null?1:x.cantidad,estado:'Bueno'})).sort((a,b)=>a.nombre.localeCompare(b.nombre)):(EQUIPO_POR_ESTACION[estMod.equipo]||[]);
+  const lista=EQR.cat&&EQR.cat.length?EQR.cat.filter(x=>x.estacion===estMod.equipo).map(x=>({nombre:x.nombre,cant:x.cantidad==null?1:x.cantidad,estado:'Bueno',cod:x.codigo||'',marca:x.marca||''})).sort((a,b)=>eqrCodNum(a.cod).localeCompare(eqrCodNum(b.cod))||a.nombre.localeCompare(b.nombre)):(EQUIPO_POR_ESTACION[estMod.equipo]||[]);
   const col={ok:['var(--green-soft)','var(--green)'],wn:['var(--amber-soft)','var(--amber)'],er:['var(--red-soft,#fbe4e1)','var(--red,#c0392b)']};
-  const fila=e=>{const st=eqrEstadoDe(e.nombre,e.estado),c=col[st.c];
-    return `<tr style="border-bottom:1px solid var(--border);"><td style="padding:9px 6px;font-weight:500;">${esc(e.nombre)}</td><td style="padding:9px 6px;text-align:center;color:var(--gray-5);">${e.cant}</td><td style="padding:9px 6px;white-space:nowrap;"><span style="background:${c[0]};color:${c[1]};font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;">${st.t}</span> <button class="bt" data-eqr="abrir" data-n="${esc(e.nombre)}" style="min-height:40px;padding:0 10px;font-size:13px;width:auto;margin-left:4px">Reportar</button></td></tr>`;};
+  const fila=e=>{const st=eqrEstadoDe(e.nombre,e.estado,e.cod),c=col[st.c];
+    return `<tr style="border-bottom:1px solid var(--border);"><td style="padding:9px 6px;font-weight:500;">${e.cod?`<div style="display:flex;align-items:center;gap:7px;margin-bottom:2px"><span style="background:#f4f2ec;border-radius:8px;padding:1px 7px;font-size:11.5px;font-weight:800;letter-spacing:.03em">${esc(e.cod)}</span>${e.marca&&e.marca!=='S/M'&&e.marca!=='S/N'?`<span style="font-size:11.5px;color:var(--gray-4);font-weight:400">${esc(e.marca)}</span>`:''}</div>`:''}${esc(e.nombre)}</td><td style="padding:9px 6px;text-align:center;color:var(--gray-5);">${e.cant}</td><td style="padding:9px 6px;white-space:nowrap;"><span style="background:${c[0]};color:${c[1]};font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;">${st.t}</span> <button class="bt" data-eqr="abrir" data-n="${esc(e.nombre)}" data-c="${esc(e.cod||'')}" style="min-height:40px;padding:0 10px;font-size:13px;width:auto;margin-left:4px">Reportar</button></td></tr>`;};
   tbody.innerHTML=(lista.length?lista.map(fila).join(''):'<tr><td colspan="3" style="padding:18px 6px;color:var(--gray-4);">Aún no hay equipos registrados para esta estación.</td></tr>')+
     `<tr><td colspan="3" style="padding:14px 0 4px;"><button class="bt ac" data-eqr="abrir" data-n="" style="width:100%">＋ Reportar otro equipo o utensilio</button></td></tr>`;
 }
-function eqrAbrir(nom){
-  EQR.ed={equipo:nom||''};EQR.foto=null;
+const eqrCodNum=c=>String(c||'~').replace(/\d+/g,n=>n.padStart(4,'0'));
+function eqrAbrir(nom,cod){
+  EQR.ed={equipo:nom||'',codigo:cod||''};EQR.foto=null;
   let q='';try{q=localStorage.getItem('eqr_quien')||'';}catch(e){}
-  $('eqr-sh-t').textContent=nom?'Reportar · '+nom:'Reportar equipo o utensilio';
+  $('eqr-sh-t').textContent=nom?'Reportar · '+(cod?cod+' · ':'')+nom:'Reportar equipo o utensilio';
   $('eqr-sh-b').innerHTML=
     `<div class="field mo-f"><label>¿Qué pasó?</label><div class="chips" id="eqr-tipos" style="display:flex;gap:8px;flex-wrap:wrap">${EQR_TIPOS.map(t=>`<button class="qchip" data-eqr="tipo" data-v="${t[0]}">${t[1]}</button>`).join('')}</div></div>`+
     (nom?'':`<div class="field mo-f"><label>Equipo o utensilio *</label><input id="eqr-eq" class="form-control" placeholder="Ej: Cuchillo grande, molde, batidora de mano"></div>`)+
@@ -4666,14 +4667,14 @@ async function eqrGuardar(){
   try{
     const dref=doc(collection(db,'equipo_reportes'));let foto='';
     if(EQR.foto){try{const r=ref(storage,`equipo_reportes/${dispositivo.local}/${dref.id}.jpg`);await uploadString(r,EQR.foto,'data_url');foto=await getDownloadURL(r);}catch(e){console.error('foto',e);showToast('⚠️ La foto no subió; se guarda el reporte sin foto');}}
-    await setDoc(dref,{local:dispositivo.local,estacion:estMod.equipo,equipo:eq,tipo,nota,quien,foto,estado:'abierto',fecha:serverTimestamp(),fecha_ms:Date.now()});
+    await setDoc(dref,{local:dispositivo.local,estacion:estMod.equipo,equipo:eq,codigo:EQR.ed.codigo||'',tipo,nota,quien,foto,estado:'abierto',fecha:serverTimestamp(),fecha_ms:Date.now()});
     lsSet('eqr_quien',quien);eqrCerrar();renderEquipo();
   }catch(e){console.error(e);showToast('❌ No se pudo guardar el reporte. Revisa la conexión.');}
   EQR.busy=false;if(b){b.disabled=false;b.textContent='Enviar reporte';}
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest&&e.target.closest('[data-eqr]');if(!t)return;const a=t.dataset.eqr;
-  if(a==='abrir')eqrAbrir(t.dataset.n);
+  if(a==='abrir')eqrAbrir(t.dataset.n,t.dataset.c);
   else if(a==='cerrar')eqrCerrar();
   else if(a==='guardar')eqrGuardar();
   else if(a==='tipo'&&EQR.ed){EQR.ed.tipo=t.dataset.v;document.querySelectorAll('#eqr-tipos .qchip').forEach(x=>x.classList.toggle('sel',x===t));}
@@ -6563,3 +6564,4 @@ if('serviceWorker' in navigator && location.protocol==='https:'){
 </script>
 </body>
 </html>
+  
