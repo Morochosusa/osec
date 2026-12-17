@@ -962,7 +962,7 @@
   }
   .hx-r{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:9px 2px;border-bottom:1px solid var(--bd);} .hx-n{flex:1;min-width:0;} .hx-n b{display:block;font-size:16px;} .hx-n span{display:block;font-size:13px;color:var(--mu);font-weight:600;margin-top:1px;} .hx-n .hx-w{color:var(--wn);font-weight:700;} .hx-q{font-weight:800;font-size:17px;text-align:right;white-space:nowrap;} .hx-q small{font-weight:600;color:var(--mu);font-size:12px;margin-left:3px;}
   /* ═══ PREPARACIÓN (KDS) ═══ */
-  #pp-root{padding:0 0 90px;} .pp-tabs{display:flex;gap:8px;margin:6px 0 12px;flex-wrap:wrap;} .pp-tabs .qchip{min-height:46px;font-size:15px;padding:0 16px;}
+  #pp-root{padding:0 0 90px;} .pp-tabs{display:flex;gap:8px;margin:6px 0 12px;flex-wrap:wrap;} .pp-tabs .qchip{min-height:46px;font-size:15px;padding:0 16px;} .pp-tabs .sp{flex:1;min-width:8px;} .pp-tabs{flex-wrap:nowrap;align-items:center;} @media(max-width:520px){.pp-tabs{gap:6px}.pp-tabs .qchip{padding:0 10px;font-size:14px}.pp-tabs .pp-side{font-size:12.5px;padding:0 8px}} .pp-tabs .pp-side{min-height:40px;font-size:13.5px;padding:0 12px;opacity:.8;border-style:dashed;} .pp-tabs .pp-side.sel{opacity:1;border-style:solid;}
   .pp-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;} .pp-bar .qchip{min-height:44px;font-size:15px;padding:0 14px;} .pp-bar .sp{flex:1;}
   .pp-quien{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;} .pp-quien .qchip{min-height:46px;font-size:15px;padding:0 14px;}
   .pp-cols{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 14px;align-items:flex-start;-webkit-overflow-scrolling:touch;}
@@ -1308,7 +1308,7 @@
 <!-- ═══ PREPARACIÓN (KDS) ═══ -->
 <div class="page" id="page-prep">
   <div style="padding-top:10px">
-    <div class="section-head"><h2>Preparación</h2><p>Órdenes del POS y del kiosko con la receta paso a paso.</p></div>
+    <div class="section-head"><h2>Kds</h2><p>Órdenes del POS y del kiosko con la receta paso a paso.</p></div>
     <div id="pp-root"></div>
   </div>
 </div>
@@ -2616,7 +2616,7 @@ const unicos = a => [...new Set(a)];
 const LISTA_PAN_VENTA = unicos([...PRODUCTOS_PROD.map(sinTanda),'Pan chola','Arepa','Pan de bono','Pan de leche','Pan de chocolate','Muffin','Cheesecake']);
 const LISTA_CAFETERIA = ['Morocho 10oz','Morocho 16oz','Chocolate 10oz','Chocolate 16oz','Avena piña 10oz','Avena piña 16oz','Avena leche 10oz','Avena leche 16oz','Café filtrado','Avena fría 16oz','Capuchino','Latte','Moccacino','Jugo','Batido','Smoothie','Extracto','Manzana verde','Manzana roja','Pepino','Naranja','Piña picada','Jengibre','Espinaca','Kale','Gelatina'];
 const LISTA_COCINA = ['Empanada carne','Empanada pollo','Empanada verde','Bolón','Empanada de viento','Maduro con queso','Tortilla de tiesto','Tortilla de yuca','Tamal','Humitas','Ensalada','Sandwich jamón y queso'];
-const TAB_LABEL = {gest:'🛠 Gestión',check:'✅ Actividades',prod:'🍞 Producción',bajas:'📉 Bajas',tips:'💵 Tips',pedido:'📦 Lista',equipo:'🔧 Mi equipo',mant:'🛠 Mantenimiento',guia:'📖 Productos',inventario:'📋 Inventario',prep:'🥤 Preparación',porrecibir:'📥 Por recibir',recepcion:'🚚 Pedidos'};
+const TAB_LABEL = {gest:'🛠 Gestión',check:'✅ Actividades',prod:'🍞 Producción',bajas:'📉 Bajas',tips:'💵 Tips',pedido:'📦 Lista',equipo:'🔧 Mi equipo',mant:'🛠 Mantenimiento',guia:'📖 Productos',inventario:'📋 Inventario',prep:'🥤 Kds',porrecibir:'📥 Por recibir',recepcion:'🚚 Pedidos'};
 const ESTACIONES = {
   'Panadería producción': {
     icon:'🥖',
@@ -6207,7 +6207,7 @@ async function ppOrdenPrueba(){
 function ppRender(force){
   const root=$('pp-root');if(!root||document.body.dataset.page!=='prep')return;
   const a=document.activeElement;if(!force&&a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA')&&root.contains(a))return;
-  const tabs=`<div class="pp-tabs">${[['est','🥤 Estación'],['rec','📖 Recetas'],['pan','📊 Panel']].map(([k,l])=>`<button class="qchip ${PP.tab===k?'sel':''}" data-ppt="${k}">${l}${k!=='est'?' 🔒':''}</button>`).join('')}</div>`;
+  const tabs=`<div class="pp-tabs"><button class="qchip ${PP.tab==='est'?'sel':''}" data-ppt="est">🥤 Estación</button><span class="sp"></span>${[['rec','📖 Recetas'],['pan','📊 Panel']].map(([k,l])=>`<button class="qchip pp-side ${PP.tab===k?'sel':''}" data-ppt="${k}">${l} 🔒</button>`).join('')}</div>`;
   let h=tabs;
   if(PP.tab==='est')h+=ppEstHTML();else if(PP.tab==='rec')h+=ppRecHTML();else h+=ppPanelHTML();
   root.innerHTML=h;ppTick();ppBadge();
