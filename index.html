@@ -40,6 +40,11 @@
 
   .page{display:none;padding:16px 16px 120px;max-width:640px;margin:0 auto;}
   .page.active{display:block;}
+  .gbar{display:flex;gap:6px;background:#f4f2ec;border-radius:14px;padding:5px;margin:0 0 14px}
+  .gbar button{flex:1;min-height:44px;border:none;border-radius:10px;background:transparent;font:inherit;font-size:14px;font-weight:600;color:var(--gray-4,#666);cursor:pointer;padding:0 8px;white-space:nowrap}
+  .gbar{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .gbar button.on{background:#fff;color:var(--black,#111);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  @media(max-width:480px){.gbar{gap:2px;padding:4px}.gbar button{font-size:11.5px;padding:0 3px}}
 
   .section-head{margin-bottom:16px;}
   .section-head h2{font-size:20px;font-weight:800;color:var(--black);}
@@ -125,11 +130,7 @@
   .ls-opt.sel{background:var(--black);border-color:var(--black);color:white;}
   .ls-entrar{max-width:380px;margin-top:24px;}
 
-  /* ═══ TURNO: botón flotante + pantalla del teclado ═══ */
-  .fab-clock{display:none;position:fixed;right:16px;bottom:calc(52px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:none;
-    background:var(--black);color:white;font-size:26px;align-items:center;justify-content:center;
-    box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;z-index:150;}
-  .fab-clock:active{transform:scale(.94);}
+  /* ═══ TURNO: pantalla del teclado ═══ */
   .foot-ubicacion{display:none;position:fixed;left:0;right:0;bottom:0;z-index:140;background:var(--black);color:white;
     font-size:13px;font-weight:600;align-items:center;justify-content:center;gap:10px;
     min-height:36px;padding:6px 16px calc(6px + env(safe-area-inset-bottom));}
@@ -250,7 +251,6 @@
   .cl-task{padding:16px 0;} .cl-task-name{font-size:17px;}
   .toast{font-size:16px;border-radius:14px;padding:14px 20px;bottom:calc(120px + env(safe-area-inset-bottom));}
   .modal-box{border-radius:20px 20px 0 0;} .modal-title{font-size:22px;} .modal-body{font-size:17px;}
-  .fab-clock{width:64px;height:64px;font-size:26px;background:var(--ac);bottom:calc(60px + env(safe-area-inset-bottom));}
   .foot-ubicacion{background:var(--ac);font-size:16px;min-height:48px;}
 
   /* botones genéricos */
@@ -727,7 +727,6 @@
   .rcx-sw i{font-style:normal;background:#e24b4a;color:#fff;border-radius:10px;padding:1px 7px;font-size:13px;margin-left:4px} .rcx-sw i:empty{display:none}
   #rcx-fac{max-width:640px;margin:0 auto;padding:6px 16px 120px}
   #page-recepcion{--navw:0px}
-  body[data-page="recepcion"] .fab-clock{display:none !important}
   .nav-tab[data-n]::after{content:attr(data-n);background:#e24b4a;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;margin-left:6px}
   .rx-foot{bottom:calc(40px + env(safe-area-inset-bottom,0px));z-index:145;padding-bottom:10px}
   #rx-root{padding-bottom:170px}
@@ -754,7 +753,6 @@
 
 
   /* ═══ MENÚ LATERAL EN TELÉFONO (teléfono y iPad): hamburguesa a la izquierda + cajón con módulos agrupados, íconos y distintivos ═══ */
-  .nav-tab.solo-ico{min-width:52px;padding:8px 12px;font-size:22px;line-height:1}
   .nav-burger,#drw,#drw-back{display:none}
   @media (max-width:600px),(pointer:coarse){   /* teléfono y también iPad / tablets táctiles */
     .nav-tabs{display:none !important}
@@ -785,7 +783,6 @@
   /* integración en Morochos OS */
   #page-prod{max-width:none;padding:0;}
   #pr-root{height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:420px;}
-  body[data-page="prod"] .fab-clock{display:none !important;}
   #pr-root button,#pr-root label.btn{width:auto;max-width:none;}
   #pr-root .btn.sw,#pr-root .regbtn,#pr-root .tgrid .btn{width:100%;}
   #pr-root .modos .btn,#pr-root .row .btn[style]{width:auto;}
@@ -830,8 +827,6 @@
     #page-pedido .bar-sticky{position:fixed;left:0;right:0;bottom:calc(48px + env(safe-area-inset-bottom));background:#fffffff2;border-top:1px solid var(--bd);padding:10px 12px;z-index:120;}
     #page-pedido .bar-sticky .bt{min-height:50px;font-size:17px;}
     #page-pedido .bar-sticky .cnt{font-size:17px;}
-    .fab-clock{width:48px;height:48px;font-size:22px;right:8px;bottom:calc(128px + env(safe-area-inset-bottom));}
-    body[data-page="pedido"] .fab-clock{bottom:calc(136px + env(safe-area-inset-bottom));}
     .np-box{width:96vw;padding:16px;}
   }
   /* ═══ Inventario · Panadería ═══ */
@@ -1032,7 +1027,7 @@
     <span>Morochos OS EC</span>
   </div>
   <div class="nav-tabs" id="nav-tabs"></div>
-  <span class="chip-net on" id="chip-net">● En línea</span><button class="chip-snd" id="chip-snd" aria-label="Sonido">🔊</button><button class="chip-snd" id="chip-test" aria-label="Modo prueba" aria-pressed="false" title="Modo prueba: practicar sin guardar nada">🧪</button>
+  <button class="chip-snd" id="chip-snd" aria-label="Sonido">🔊</button><button class="chip-snd" id="chip-test" aria-label="Modo prueba" aria-pressed="false" title="Modo prueba: practicar sin guardar nada">🧪</button>
 </nav>
 
 <!-- Menú lateral (solo teléfono): reemplaza las pestañas de arriba -->
@@ -1174,6 +1169,19 @@
 </div>
 
 <!-- ═══ TIPS ═══ -->
+<div class="page" id="page-conf">
+  <div style="padding-top:10px">
+    <div class="section-head"><h2>⚙️ Configuración</h2><p>Conexión y opciones del manager.</p></div>
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px">
+      <div><b style="font-size:16px">Conexión</b><div style="font-size:13px;color:var(--gray-4,#666)">Estado del internet en este dispositivo.</div></div>
+      <span class="chip-net on" id="chip-net">● En línea</span>
+    </div>
+    <button class="card" data-gest="tips" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;cursor:pointer;font:inherit;border:1px solid var(--border,#e5e2da);min-height:64px">
+      <span><b style="font-size:16px">💵 Tips</b><span style="display:block;font-size:13px;color:var(--gray-4,#666)">Registrar el total recaudado por el turno.</span></span><span style="font-size:22px">›</span>
+    </button>
+  </div>
+</div>
+
 <div class="page" id="page-tips">
   <div style="padding-top:10px">
     <div class="section-head"><h2>Registrar tips</h2><p>Total recaudado por el turno.</p></div>
@@ -1395,7 +1403,6 @@
 <button id="test-pill">🧪 MODO PRUEBA · toca para salir</button>
 <div class="undo-bar" id="undo-bar"><span id="undo-msg"></span><button id="undo-btn">Deshacer</button></div>
 <div class="foot-ubicacion" id="foot-ubicacion"></div>
-<button class="fab-clock" id="fab-clock" onclick="abrirClock()" aria-label="Registrar turno" title="Turno">⏰</button>
 <div class="toast" id="toast"></div>
 
 <!-- PROXY: los onclick del HTML llaman a estas funciones y ellas reenvían al módulo -->
@@ -1418,7 +1425,6 @@ function clToggleTask(id,t){window._clToggleTask&&window._clToggleTask(id,t);}
 function clUploadPhoto(id,inp){window._clUploadPhoto&&window._clUploadPhoto(id,inp);}
 function openPhoto(url){window._openPhoto&&window._openPhoto(url);}
 function entrarDirecto(){window._entrarDirecto&&window._entrarDirecto();}
-function abrirClock(){window._abrirClock&&window._abrirClock();}
 function cerrarClock(){window._cerrarClock&&window._cerrarClock();}
 function elegirLocal(l){window._elegirLocal&&window._elegirLocal(l);}
 function elegirEstacion(e){window._elegirEstacion&&window._elegirEstacion(e);}
@@ -1451,9 +1457,9 @@ const ETIQUETA = {ancho_mm:60, alto_mm:40};
 /* Áreas de producción: cada área ve solo sus productos. */
 let ESTACIONES = [
   {nombre:'Panadería producción', secciones:['Panadería producción']},
+  {nombre:'Cocina', secciones:['Cocina']},
   {nombre:'Panadería', secciones:['Panadería']},
-  {nombre:'Cafetería', secciones:['Cafetería']},
-  {nombre:'Cocina', secciones:['Cocina']}
+  {nombre:'Cafetería', secciones:['Cafetería']}
 ];
 const SECCION_NOMBRE = {};
 const MODOS = {ref:'Refrigerado', con:'Congelado', amb:'Ambiente'};
@@ -1540,7 +1546,7 @@ let ETIQ = {};
 let CAT_LISTO = false;   // la lista de este local ya llegó de Firestore (evita pisarla con una lista vacía)
 const catOk = () => { if(CAT_LISTO) return true; snd('warn'); toast('Espera: todavía se está cargando la lista. Intenta otra vez'); return false; };
 const lbl = o => ETIQ[o] || o;
-function setEstaciones(arr){ if(!arr || !arr.length) return; ESTACIONES = arr.map(n => ({nombre:n, secciones:[n]})); OPERADORES = arr.slice(); }
+function setEstaciones(arr){ if(!arr || !arr.length) return; arr = arr.slice(); const ic = arr.indexOf('Cocina'), ip = arr.indexOf('Panadería producción'); if(ic >= 0 && ip >= 0 && ic !== ip + 1){ arr.splice(ic, 1); arr.splice(arr.indexOf('Panadería producción') + 1, 0, 'Cocina'); } ESTACIONES = arr.map(n => ({nombre:n, secciones:[n]})); OPERADORES = arr.slice(); }
 const opInicial = v => OPERADORES.indexOf(v) >= 0 ? v : OPERADORES[0];
 const codigoDe = p => (sinAc(p.nombre).replace(/[^A-Za-z]/g, '').slice(0, 3) || 'PRD').toUpperCase();
 function defaultFicha(p){
@@ -2610,7 +2616,7 @@ const unicos = a => [...new Set(a)];
 const LISTA_PAN_VENTA = unicos([...PRODUCTOS_PROD.map(sinTanda),'Pan chola','Arepa','Pan de bono','Pan de leche','Pan de chocolate','Muffin','Cheesecake']);
 const LISTA_CAFETERIA = ['Morocho 10oz','Morocho 16oz','Chocolate 10oz','Chocolate 16oz','Avena piña 10oz','Avena piña 16oz','Avena leche 10oz','Avena leche 16oz','Café filtrado','Avena fría 16oz','Capuchino','Latte','Moccacino','Jugo','Batido','Smoothie','Extracto','Manzana verde','Manzana roja','Pepino','Naranja','Piña picada','Jengibre','Espinaca','Kale','Gelatina'];
 const LISTA_COCINA = ['Empanada carne','Empanada pollo','Empanada verde','Bolón','Empanada de viento','Maduro con queso','Tortilla de tiesto','Tortilla de yuca','Tamal','Humitas','Ensalada','Sandwich jamón y queso'];
-const TAB_LABEL = {clock:'⏰',check:'✅ Actividades',prod:'🍞 Producción',bajas:'📉 Bajas',tips:'💵 Tips',pedido:'📦 Lista',equipo:'🔧 Mi equipo',mant:'🛠 Mantenimiento',guia:'📖 Productos',inventario:'📋 Inventario',prep:'🥤 Preparación',porrecibir:'📥 Por recibir',recepcion:'🚚 Pedidos'};
+const TAB_LABEL = {gest:'🛠 Gestión',check:'✅ Actividades',prod:'🍞 Producción',bajas:'📉 Bajas',tips:'💵 Tips',pedido:'📦 Lista',equipo:'🔧 Mi equipo',mant:'🛠 Mantenimiento',guia:'📖 Productos',inventario:'📋 Inventario',prep:'🥤 Preparación',porrecibir:'📥 Por recibir',recepcion:'🚚 Pedidos'};
 const ESTACIONES = {
   'Panadería producción': {
     icon:'🥖',
@@ -2634,8 +2640,9 @@ const ESTACIONES = {
 };
 // Módulos habilitados en esta etapa de prueba. Los demás se ven con 🔒 para que el equipo sepa que vienen, pero no se pueden abrir.
 // Para habilitar uno más, agrégalo a esta lista.
-const MODULOS_ACTIVOS=['clock','prod','bajas','pedido','porrecibir','recepcion','inventario','prep','mant','equipo'];
-const TABS=['pedido','recepcion','prod','bajas','inventario','prep','mant','check','equipo','tips','clock'];   // orden de los módulos
+const MODULOS_ACTIVOS=['prod','bajas','pedido','porrecibir','recepcion','inventario','prep','mant','equipo','gest','tips','conf'];
+const TABS=['pedido','recepcion','prod','inventario','prep','gest','check'];   // Gestión (solo manager) agrupa Mantenimiento, Mi equipo y Bajas
+const GEST_SUBS=['mant','equipo','bajas','conf','tips'];   // orden de los módulos
 const AREAS_EST=['Panadería producción','Panadería','Cafetería','Cocina'];
 const estMod={check:'',bajas:'',equipo:''};      // área elegida dentro de cada módulo
 const estKey=a=>sinAc(String(a||'')).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'general';
@@ -2656,7 +2663,6 @@ function elegirLocal(l){
 function elegirEstacion(e){}
 
 // Turno: botón flotante (reloj) que abre el teclado
-function abrirClock(){ ckSelectLocal(dispositivo.local); document.getElementById('page-clock').classList.add('open'); }
 function abrirClockHome(){ ckVerLocales(); document.getElementById('page-clock').classList.add('open'); }
 function cerrarClock(){ document.getElementById('page-clock').classList.remove('open'); }
 
@@ -2677,13 +2683,29 @@ const TOAST_OK=/^(⚠️|❌|📴|🔒)|no se pudo|incorrecto|sin conexi/i;
 function showToast(m){if(!TOAST_OK.test(String(m||'')))return;const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(showToast._t);showToast._t=setTimeout(()=>t.classList.remove('show'),2500);}
 function openPhoto(url){window.open(url,'_blank','noopener');}
 
+// Gestión (solo manager): Mantenimiento · Mi equipo · Bajas en un mismo lugar, con el código del manager (queda abierto 10 min)
+const GEST={sub:'mant',hasta:0};
+function gestEntrar(sub){
+  if(sub&&GEST_SUBS.includes(sub))GEST.sub=sub;
+  if(Date.now()<GEST.hasta){GEST.hasta=Date.now()+10*60e3;showPage(GEST.sub);return;}
+  openKeypad('Código del manager',0,v=>{if(v!==CODIGO_MANAGER){showToast('❌ Código incorrecto');vib([60,40,60]);return;}GEST.hasta=Date.now()+10*60e3;showPage(GEST.sub);});
+}
+function gestBarra(id){
+  const L={mant:'🛠 Mantenimiento',equipo:'🔧 Mi equipo',bajas:'📉 Bajas',conf:'⚙️ Configuración'};
+  const act=id==='tips'?'conf':id;   // Tips vive dentro de Configuración
+  return `<div class="gbar">${Object.keys(L).map(k=>`<button class="${k===act?'on':''}" data-gest="${k}">${L[k]}</button>`).join('')}</div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-gest]');if(!b)return;vib(10);gestEntrar(b.dataset.gest);});
 function showPage(id){
-  if(id==='clock'){abrirClock();return;}   // Turno: entrada/salida con código, en pantalla completa
+  if(id==='gest'){gestEntrar();return;}
+  if(GEST_SUBS.includes(id)&&Date.now()>=GEST.hasta){gestEntrar(id);return;}   // Turno: entrada/salida con código, en pantalla completa
   if(!MODULOS_ACTIVOS.includes(id)){showToast('🔒 '+TAB_LABEL[id].replace(/^\S+\s/,'')+' está en desarrollo. Pronto estará disponible.');vib([40,30,40]);return;}
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   const page=document.getElementById('page-'+id);
   if(page) page.classList.add('active');
-  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.toggle('active',t.id==='tab-'+id));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.toggle('active',t.id==='tab-'+(GEST_SUBS.includes(id)?'gest':id)));
+  document.querySelectorAll('.gbar').forEach(b=>b.remove());
+  if(GEST_SUBS.includes(id)&&page){const w=page.firstElementChild;if(w)w.insertAdjacentHTML('afterbegin',gestBarra(id));}
   document.body.dataset.page=id;
   if(id==='prod'){try{iniciarPan();panSuscribir();}catch(e){console.error(e);}suscribirRegistrosProd();setTimeout(()=>PRODREG.mostrar(),30);}
   if(id==='equipo') setTimeout(renderEquipo,50);
@@ -4692,8 +4714,7 @@ function iniciarAreas(){
 const CAT_PROD_TEXTO=()=>{
   if(dispositivo&&dispositivo.local!=='La Victoria')return '';   // los demás locales empiezan SIN productos: se agregan uno por uno
   const pan=PRODUCTOS_PROD.map(n=>{const m=n.match(/^(.*?)\s*\((\d+)u\)\s*$/);return `${m?m[1]:n} | ${m?m[2]:10} | unidades | `;}).join('\n');
-  const coc=LISTA_COCINA.map(n=>`${n} | 10 | unidades | `).join('\n');
-  return `## Panadería producción\n${pan}\n## Cocina\n${coc}\n`;
+  return `## Panadería producción\n${pan}\n## Cocina\n`;   // Cocina empieza vacía: se agregan solo los productos que de verdad se producen aquí
 };
 function stockProd(r,signo){   // suma (o resta) a la existencia del área donde se produjo
   const code=LOCAL_CODE[dispositivo.local],ek=estKey(r.op);
@@ -4709,9 +4730,19 @@ function suscribirRegistrosProd(){
   _prodUnsub=onSnapshot(query(collection(db,'registros_produccion'),where('local','==',LOCAL_CODE[dispositivo.local]),where('dia','==',dia)),
     snap=>PRODREG.setRegistros(snap.docs.map(d=>d.data())),err=>console.error('registros_produccion',err));
 }
+/* Cocina heredó una lista de otra app (no es de Ecuador): se quitan solo los renglones intactos «Nombre | 10 | unidades | » dentro de ## Cocina */
+function prodSinHeredados(t){
+  let sec='';const out=[];
+  String(t||'').split('\n').forEach(l=>{
+    const h=l.match(/^##\s*(.+?)\s*$/);if(h){sec=h[1];out.push(l);return;}
+    if(sinAc(sec)==='cocina'){const c=l.split('|').map(x=>x.trim());if(c.length>=3&&LISTA_COCINA.includes(c[0])&&c[1]==='10'&&c[2]==='unidades'&&!c[3])return;}
+    out.push(l);
+  });
+  return out.join('\n');
+}
 function iniciarProd(){
   const code=LOCAL_CODE[dispositivo.local];
-  PRODREG.init({codigo:CODIGO_MANAGER,bloqueadas:['Panadería','Cafetería','Cocina'],catalogo:CAT_PROD_TEXTO(),api:{
+  PRODREG.init({codigo:CODIGO_MANAGER,bloqueadas:['Panadería','Cafetería'],catalogo:CAT_PROD_TEXTO(),api:{
     guardarRegistro:r=>setDoc(doc(db,'registros_produccion',r.id),{...r,local:code,dia:getHoy(),area:r.op,fecha_registro:serverTimestamp()}).catch(e=>{console.error(e);showToast('❌ No se pudo guardar el registro');}),
     actualizarRegistro:r=>setDoc(doc(db,'registros_produccion',r.id),{anulado:!!r.anulado,impresa:!!r.impresa},{merge:true}).catch(e=>console.error(e)),
     guardarCatalogo:(t,est,etiq)=>setDoc(doc(db,'produccion_catalogo',code),{local:code,texto:t,estaciones:est||[],etiquetas:etiq||{},actualizado:serverTimestamp()}).catch(e=>{console.error(e);showToast('❌ No se pudo guardar la lista de productos');}),
@@ -4720,7 +4751,7 @@ function iniciarProd(){
     alRegistrar:r=>stockProd(r,1),alDeshacer:r=>stockProd(r,-1)}});
   // cada local tiene SU lista de productos y SUS fichas; las fichas antiguas sin local siguen siendo de La Victoria
   const LV=LOCAL_CODE['La Victoria'];
-  onSnapshot(query(collection(db,'produccion_catalogo'),where('local','==',code)),snap=>{const d=snap.docs.find(x=>x.data().local===code);PRODREG.setCatalogo(d?d.data().texto:CAT_PROD_TEXTO(),d?d.data().estaciones:null,d?d.data().etiquetas:null);renderStock();},err=>{console.error('catalogo',err);showToast('🔒 No se pudo leer la lista de productos (permisos). Avisa al administrador');});
+  onSnapshot(query(collection(db,'produccion_catalogo'),where('local','==',code)),snap=>{const d=snap.docs.find(x=>x.data().local===code);PRODREG.setCatalogo(prodSinHeredados(d?d.data().texto:CAT_PROD_TEXTO()),d?d.data().estaciones:null,d?d.data().etiquetas:null);renderStock();},err=>{console.error('catalogo',err);showToast('🔒 No se pudo leer la lista de productos (permisos). Avisa al administrador');});
   onSnapshot(collection(db,'produccion_fichas'),snap=>{const o={};snap.docs.forEach(d=>{const x=d.data(),dueno=x.local||LV;if(dueno!==code)return;if(x.local||!o[x.id||d.id])o[x.id||d.id]=x;});PRODREG.setFichas(o);renderStock();},err=>console.error('fichas',err));
   onSnapshot(query(collection(db,'produccion_orden'),where('local','==',code)),snap=>{const o={};snap.docs.forEach(d=>{const x=d.data();o[x.op]=x.ids||[];});PRODREG.setOrden(o);},err=>console.error('orden',err));
   suscribirRegistrosProd();
@@ -5004,17 +5035,16 @@ function entrarDirecto(){
   TABS.forEach((id,i)=>{
     const btn=document.createElement('button');
     const on=MODULOS_ACTIVOS.includes(id);
-    btn.className='nav-tab'+(on?'':' bloqueado')+(id==='clock'?' solo-ico':'');btn.id='tab-'+id;btn.textContent=(on?'':'🔒 ')+TAB_LABEL[id];if(id==='clock')btn.setAttribute('aria-label','Turno');
+    btn.className='nav-tab'+(on?'':' bloqueado');btn.id='tab-'+id;btn.textContent=(on?'':'🔒 ')+TAB_LABEL[id];
     btn.onclick=()=>showPage(id);tabsEl.appendChild(btn);
   });
   prefillLocal();
   iniciarAreas();
   setTimeout(()=>{window.rxIniciar&&window.rxIniciar();},400);
-  document.getElementById('fab-clock').style.display='flex';
   const foot=document.getElementById('foot-ubicacion');
   foot.textContent=`📍 ${dispositivo.local}`;
   foot.style.display='flex';
-  showPage(TABS.find(t=>t!=='clock'&&MODULOS_ACTIVOS.includes(t))||TABS[0]);
+  showPage(TABS.find(t=>MODULOS_ACTIVOS.includes(t))||TABS[0]);
   if(ESTACIONES[estMod.check].checklist) clIniciar(); else clVacio();
   iniciarListeners();
 }
@@ -5173,7 +5203,7 @@ window._confirmarProd=confirmarProd;window._cerrarModal=cerrarModal;window._marc
 window._onTipsLocal=onTipsLocal;window._selChipTips=selChipTips;window._confirmarTips=confirmarTips;
 window._guardarTips=guardarTips;window._guardar=guardar;window._clToggleTask=clToggleTask;
 window._clUploadPhoto=clUploadPhoto;window._openPhoto=openPhoto;
-window._entrarDirecto=entrarDirecto;window._abrirClock=abrirClock;window._abrirClockHome=abrirClockHome;window._cerrarClock=cerrarClock;window._elegirLocal=elegirLocal;window._elegirEstacion=elegirEstacion;window._clSetResp=clSetResp;
+window._entrarDirecto=entrarDirecto;window._abrirClockHome=abrirClockHome;window._cerrarClock=cerrarClock;window._elegirLocal=elegirLocal;window._elegirEstacion=elegirEstacion;window._clSetResp=clSetResp;
 window._ckSelectLocal=ckSelectLocal;window._ckBack=ckBack;window._ckKey=ckKey;window._ckDel=ckDel;
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -6466,11 +6496,11 @@ function ppIniciarUI(){
 }
 
 // ═══ Menú lateral del teléfono ═══
-const DRW_ORDEN=[{ids:['pedido','recepcion','prod','bajas','inventario','prep','mant','check','equipo','tips','clock']}];
+const DRW_ORDEN=[{ids:['pedido','recepcion','prod','inventario','prep','gest','check']}];
 function drwItem(id,sub){
   if(!TABS.includes(id))return '';
-  const full=TAB_LABEL[id]||id,ic=full.split(' ')[0],tx=id==='clock'?'':full.slice(full.indexOf(' ')+1),on=MODULOS_ACTIVOS.includes(id),b=document.getElementById('tab-'+id),n=b&&b.dataset.n;
-  return `<button ${id==='clock'?'aria-label="Turno" ':''}class="drw-i${id==='clock'?' ico':''}${sub?' sub':''}${document.body.dataset.page===id?' act':''}${on?'':' off'}" data-id="${id}"><span class="drw-ic">${ic}</span><span class="drw-tx">${tx}</span>${on?'':'<small>🔒</small>'}${n?`<i class="drw-bd">${n}</i>`:''}</button>`;
+  const full=TAB_LABEL[id]||id,ic=full.split(' ')[0],tx=full.slice(full.indexOf(' ')+1),on=MODULOS_ACTIVOS.includes(id),b=document.getElementById('tab-'+id),n=b&&b.dataset.n;
+  return `<button class="drw-i${sub?' sub':''}${(document.body.dataset.page===id||(id==='gest'&&GEST_SUBS.includes(document.body.dataset.page)))?' act':''}${on?'':' off'}" data-id="${id}"><span class="drw-ic">${ic}</span><span class="drw-tx">${tx}</span>${on?'':'<small>🔒</small>'}${n?`<i class="drw-bd">${n}</i>`:''}</button>`;
 }
 function drwBuild(){
   const L=document.getElementById('drw-list');if(!L)return;
