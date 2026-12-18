@@ -3340,7 +3340,13 @@ let CAT=[];
 const subDe=sec=>/^mercado$/i.test(sec)?'mercado':/^facility$/i.test(sec)?'facility':/^proveedores$/i.test(sec)?'proveedores':'bodega';
 function propios(){const lc=dispositivo&&LOCAL_CODE[dispositivo.local];if(!lc)return [];return Object.keys(OVR).filter(id=>OVR[id]&&OVR[id].custom&&(OVR[id].local||'la_victoria')===lc).map(id=>{const o=OVR[id];return {id,nombre:o.nombre||'(sin nombre)',cant:o.cant>0?o.cant:1,resto:o.resto||'',categoria:o.categoria||'cocina',seccion:o.seccion||'Bodega',subcategoria:subDe(o.seccion||'Bodega'),_custom:true};});}
 const ordDe=p=>{const o=OVR[p.id];return o&&typeof o.orden==='number'?o.orden:p._i;};
-function aplicarOvr(){CAT_TODOS=CAT_BASE.concat(propios()).map((p,_i)=>{p={...p,_i};const o=OVR[p.id]||{};const q={...p,nombre:o.nombre||p.nombre,cant:(o.cant>0?o.cant:p.cant),resto:(o.resto!==undefined?o.resto:p.resto),cat_inv:o.cat_inv||'',pres:o.pres||'',pcant:(o.pcant>0?o.pcant:0),punid:o.punid||'',foto:o.foto||'',oculto:!!o.oculto,minimo:(o.minimo>0?o.minimo:0),categoria:o.categoria||p.categoria,seccion:o.seccion||p.seccion};q.subcategoria=subDe(q.seccion);q.unidad_medida=unidadDe(q);return q;}).sort((a,b)=>ordDe(a)-ordDe(b)||a._i-b._i);CAT=CAT_TODOS.filter(p=>!p.oculto);}
+// Tipo de control (cómo se cuida el producto en el conteo): ingrediente de receta · insumo de uso interno · producto terminado
+const TIPOS_CTL=[['ingrediente','Ingrediente de receta','Ingrediente'],['interno','Insumo de uso interno','Insumo interno'],['terminado','Producto terminado','Terminado']];
+const TIPO_INT_NOM=/\b(esponja\w*|estropajo|guante\w*|detergente|desinfect\w*|jabon|escoba\w*|cloro|limpi\w*|gel|foaming|ambientador|toalla\w*|lija|limpion|desechable\w*|higienico|lavaplatos|sparclean|metaquat|filtros? para|funda\w*\s+(desglosable\w*|de basura|basura|de papel|plastic\w*)|papel\s+(aluminio|para|higienico|toalla)|cubiertos|vaso\w*|sorbete\w*|servilleta\w*)\b/;
+const TIPO_INT_CAT=/limpi|desechab|descartab|suministr|empaque|insumo|aseo|higien|papeler/;
+const TIPO_INT_INI=/^(funda|fundas|tapa|tapas|cuchar\w*|tenedor\w*|mini tenedor|palillo\w*|plastico|papel|malla|contenedor\w*|envase\w*|bowl|bandeja\w*|caja|cajas|cajita\w*|etiqueta\w*|rollo\w*|jabon\w*|vaso\w*|sorbete\w*|servilleta\w*|guante\w*|cuchillo\w* desechable\w*|cubierto\w*|pitillo\w*|tarrina\w*|salsero\w*|film)\b/;
+function tipoSug(q){const f=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return (TIPO_INT_CAT.test(f(q.cat_inv)+' '+f(q.seccion))||TIPO_INT_NOM.test(f(q.nombre))||TIPO_INT_INI.test(f(q.nombre)))?'interno':'ingrediente';}
+function aplicarOvr(){CAT_TODOS=CAT_BASE.concat(propios()).map((p,_i)=>{p={...p,_i};const o=OVR[p.id]||{};const q={...p,nombre:o.nombre||p.nombre,cant:(o.cant>0?o.cant:p.cant),resto:(o.resto!==undefined?o.resto:p.resto),cat_inv:o.cat_inv||'',pres:o.pres||'',pcant:(o.pcant>0?o.pcant:0),punid:o.punid||'',foto:o.foto||'',oculto:!!o.oculto,tipo_ctl:o.tipo_ctl||'',minimo:(o.minimo>0?o.minimo:0),categoria:o.categoria||p.categoria,seccion:o.seccion||p.seccion};q.subcategoria=subDe(q.seccion);q.unidad_medida=unidadDe(q);q.tctl=q.tipo_ctl||tipoSug(q);return q;}).sort((a,b)=>ordDe(a)-ordDe(b)||a._i-b._i);CAT=CAT_TODOS.filter(p=>!p.oculto);}
 let CAT_TODOS=[];
 aplicarOvr();
 const AREAS_BASE=[['cocina','🍳 Cocina'],['cafetería','🧋 Cafetería'],['panadería producción','🥐 Panadería producción'],['limpieza','🧹 Limpieza']];
@@ -4311,6 +4317,8 @@ function fiPintar(){
    ${fiNueva?`<div class="cfg-row" style="padding:8px;margin-top:8px"><input class="pd-in2" id="fi-nsc" placeholder="Ej. Lácteos" maxlength="30"><button class="bt ac" data-fi="crear" style="min-height:48px">Crear</button></div>`:''}
    <div class="fi-grid" style="margin-top:8px"><button class="qchip" data-fi="nueva">+ Nueva categoría</button><button class="qchip" data-fi="editar">✎ Editar categorías</button>
     <button class="qchip" data-fi="areas" style="grid-column:1/-1;min-height:42px;font-size:14px">✎ Editar áreas</button></div>
+   <div class="fi-lbl">Tipo de control</div><select class="pd-in" id="fi-tipo">${TIPOS_CTL.map(([k,l])=>`<option value="${k}" ${k===(($('fi-tipo')||{}).value||p.tctl)?'selected':''}>${l}</option>`).join('')}</select>
+   <div class="pd-hint" style="margin-top:6px">Define cómo se cuida en el conteo. Insumo de uso interno: limpieza, desechables y suministros que no se venden.</div>
    <button class="bt ac" data-fi="guardar" style="margin:18px 8px 0;width:calc(100% - 16px);min-height:56px;font-size:18px">Guardar</button>
    <button class="bt" data-fi="elim" style="margin:10px 8px 24px;width:calc(100% - 16px);min-height:48px;color:var(--er)">🗑 Eliminar producto (permanente)</button>`;
 }
@@ -4335,7 +4343,7 @@ async function fiGuardar(){
   const nombre=$('fi-nom').value.trim();if(!nombre){showToast('⚠️ Escribe un nombre');return;}
   const mn=parseFloat(String($('fi-min').value).replace(',','.'));
   const fpres=$('fi-pres').value,fpc=String($('fi-pc').value).replace(',','.'),fpu=$('fi-uni').value,rnew=fiResto(fpres,fpc,fpu);
-  await pdGuardar({nombre,pres:fpres,pcant:(parseFloat(fpc)>0?parseFloat(fpc):0),punid:fpu,resto:rnew||p.resto||'',seccion:fiSec||p.seccion,cat_inv:fiCat||'',minimo:mn>0?mn:0,cant:(parseFloat(String($('fi-cant').value).replace(',','.'))>0?parseFloat(String($('fi-cant').value).replace(',','.')):null)},fiId);
+  await pdGuardar({nombre,pres:fpres,pcant:(parseFloat(fpc)>0?parseFloat(fpc):0),punid:fpu,resto:rnew||p.resto||'',seccion:fiSec||p.seccion,cat_inv:fiCat||'',tipo_ctl:($('fi-tipo')||{}).value||p.tctl,minimo:mn>0?mn:0,cant:(parseFloat(String($('fi-cant').value).replace(',','.'))>0?parseFloat(String($('fi-cant').value).replace(',','.')):null)},fiId);
   showToast('✅ Producto guardado');$('fi').classList.remove('open');$('fi-body').innerHTML='';renderStock();
 }
 function fiIniciar(){
@@ -4374,9 +4382,10 @@ const cnDoc=()=>cnLista.find(c=>c.id===cnId);
 const cnPid=p=>p._prod?p.pid:p.id;
 function cnProductos(area){
   const ek=estKey(area),out=[],vis=new Set();
-  invItems(area).forEach(p=>{const pid=cnPid(p);vis.add(pid);out.push({id:pid,nombre:p.nombre,unidad:p.unidad_medida||'',pres:p.resto||'',seccion:p.cat_inv||'Sin categoría'});});
+  invItems(area).forEach(p=>{const pid=cnPid(p);vis.add(pid);out.push({id:pid,nombre:p.nombre,unidad:p.unidad_medida||'',pres:p.resto||'',seccion:p.cat_inv||'Sin categoría',tipo:p._prod?'terminado':(p.tctl||'ingrediente')});});
   const dp=invProdIds(area);
-  Object.keys(invStockM).forEach(k=>{const m=invStockM[k];if(k.indexOf(ek+'__')===0&&!vis.has(m.pid)&&!dp.has(m.pid)&&!invOculto(m.pid))out.push({id:m.pid,nombre:m.nombre,unidad:m.unidad,pres:'',seccion:'Sin categoría'});});
+  Object.keys(invStockM).forEach(k=>{const m=invStockM[k];if(k.indexOf(ek+'__')===0&&!vis.has(m.pid)&&!dp.has(m.pid)&&!invOculto(m.pid)){const cp=CAT_TODOS.find(c=>c.id===m.pid);out.push({id:m.pid,nombre:m.nombre,unidad:m.unidad,pres:'',seccion:'Sin categoría',tipo:cp?cp.tctl:'ingrediente'});}});
+  if(cnNew&&cnNew.tipo)return out.filter(x=>x.tipo===cnNew.tipo).sort((a,b)=>sinAc(a.nombre).localeCompare(sinAc(b.nombre)));
   return out.sort((a,b)=>sinAc(a.nombre).localeCompare(sinAc(b.nombre)));
 }
 const cnDif=l=>(l&&typeof l.c==='number')?Math.round((l.c-(l.s||0))*100)/100:0;
@@ -4417,6 +4426,7 @@ function cnPintar(){
     const n=cnNew,ps=cnProductos(invCat),cats={};ps.forEach(p=>{cats[p.seccion]=(cats[p.seccion]||0)+1;});
     $('cn-title').textContent='Nuevo conteo';$('cn-sub').textContent=areaNombre(invCat);
     let h=`<div class="fi-lbl">¿Quién cuenta?</div><div class="cn-chips">${cnCfg.encargados.map(x=>`<button class="qchip ${n.quien===x?'sel':''}" data-cnq="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+     <div class="fi-lbl">Tipo</div><div class="cn-chips">${[['','Todos']].concat(TIPOS_CTL.map(t=>[t[0],t[2]])).map(([k,l])=>`<button class="qchip ${(n.tipo||'')===k?'sel':''}" data-cntp="${k}">${l}</button>`).join('')}</div>
      <div class="fi-lbl">¿Qué se cuenta?</div><div class="cn-chips">${[['todo','Todo el área'],['categorias','Por categoría'],['productos','Productos específicos']].map(([k,l])=>`<button class="qchip ${n.alcance===k?'sel':''}" data-cna="${k}">${l}</button>`).join('')}</div>`;
     if(n.alcance==='categorias')h+=`<div class="cn-chips">${Object.keys(cats).sort().map(k=>`<button class="qchip ${n.cats.has(k)?'sel':''}" data-cnc="${esc(k)}">${esc(k)} · ${cats[k]}</button>`).join('')}</div>`;
     if(n.alcance==='productos')h+=`<input class="pd-in" id="cn-pq" placeholder="🔍 Buscar producto…" value="${esc(cnPQ)}" style="margin:0 8px 8px;width:calc(100% - 16px);min-height:48px;font-size:17px">`+ps.filter(p=>!cnPQ||sinAc(p.nombre).includes(sinAc(cnPQ))).map(p=>`<div class="cn-card tap" data-cnp="${esc(p.id)}"><div class="t">${esc(p.nombre)}<small>${esc(p.pres||p.unidad)}</small></div><b>${n.prods.has(p.id)?'☑':'☐'}</b></div>`).join('');
@@ -4486,6 +4496,7 @@ function cnIniciar(){
     let x;
     if((x=t.closest('[data-cnid]'))){vib();cnId=x.dataset.cnid;cnVista='doc';cnFiltro='todos';cnQ='';cnAprob=false;cnPintar();return;}
     if((x=t.closest('[data-cnq]'))){cnNew.quien=x.dataset.cnq;cnPintar();return;}
+    if((x=t.closest('[data-cntp]'))){cnNew.tipo=x.dataset.cntp;cnNew.cats=new Set();cnNew.prods=new Set();cnPintar();return;}
     if((x=t.closest('[data-cna]'))){cnNew.alcance=x.dataset.cna;cnPintar();return;}
     if((x=t.closest('[data-cnc]'))){const k=x.dataset.cnc;cnNew.cats.has(k)?cnNew.cats.delete(k):cnNew.cats.add(k);cnPintar();return;}
     if((x=t.closest('[data-cnp]'))){const k=x.dataset.cnp;cnNew.prods.has(k)?cnNew.prods.delete(k):cnNew.prods.add(k);cnPintar();return;}
@@ -4505,11 +4516,11 @@ function cnIniciar(){
       if(!ap.pin){showToast('⚠️ '+ap.nombre+' no tiene PIN. Créalo en ⚙ Aprobadores y PIN');return;}
       const modo=cnAprob;openKeypad('PIN de '+ap.nombre,'',v=>{if(String(v)!==String(ap.pin)){showToast('❌ PIN incorrecto');vib([60,40,60]);return;}cnAprobar(ap.nombre,modo==='ajustar');});return;}
     const b=t.closest('[data-cn]');if(!b)return;const a=b.dataset.cn;vib();
-    if(a==='nuevo'){cnNew={quien:'',alcance:'todo',cats:new Set(),prods:new Set()};cnPQ='';cnVista='nuevo';cnPintar();return;}
+    if(a==='nuevo'){cnNew={quien:'',tipo:'',alcance:'todo',cats:new Set(),prods:new Set()};cnPQ='';cnVista='nuevo';cnPintar();return;}
     if(a==='cfg'){cnVista='cfg';cnPintar();return;}
     if(a==='iniciar'){const n=cnNew,ps=cnProductos(invCat),sel=n.alcance==='todo'?ps:n.alcance==='categorias'?ps.filter(p=>n.cats.has(p.seccion)):ps.filter(p=>n.prods.has(p.id));
       if(!n.quien||!sel.length)return;
-      const nom=n.alcance==='todo'?'Conteo general · '+areaNombre(invCat):n.alcance==='categorias'?(n.cats.size===1?[...n.cats][0]:'Categorías ('+n.cats.size+')'):'Productos específicos ('+sel.length+')';
+      const tl=n.tipo?' · '+(TIPOS_CTL.find(t=>t[0]===n.tipo)||[])[2]:'',nom=(n.alcance==='todo'?'Conteo general · '+areaNombre(invCat):n.alcance==='categorias'?(n.cats.size===1?[...n.cats][0]:'Categorías ('+n.cats.size+')'):'Productos específicos ('+sel.length+')')+tl;
       const id='cf_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
       const d={version:1,local:cnCode(),area:estKey(invCat),area_nombre:areaNombre(invCat),estado:'en_progreso',alcance:n.alcance,alcance_nombre:nom,creado_por:n.quien,fecha:getHoy(),creado_ms:Date.now(),productos:sel,lineas:{}};
       cnLista.unshift({...d,id});cnId=id;cnVista='doc';cnFiltro='todos';cnQ='';
