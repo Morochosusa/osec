@@ -962,7 +962,30 @@
   }
   .hx-r{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:9px 2px;border-bottom:1px solid var(--bd);} .hx-n{flex:1;min-width:0;} .hx-n b{display:block;font-size:16px;} .hx-n span{display:block;font-size:13px;color:var(--mu);font-weight:600;margin-top:1px;} .hx-n .hx-w{color:var(--wn);font-weight:700;} .hx-q{font-weight:800;font-size:17px;text-align:right;white-space:nowrap;} .hx-q small{font-weight:600;color:var(--mu);font-size:12px;margin-left:3px;}
   /* ═══ PREPARACIÓN (KDS) ═══ */
-  #pp-root{padding:0 0 90px;} .pp-tabs{display:flex;gap:8px;margin:6px 0 12px;flex-wrap:wrap;} .pp-tabs .qchip{min-height:46px;font-size:15px;padding:0 16px;} .pp-tabs .sp{flex:1;min-width:8px;} .pp-tabs{flex-wrap:nowrap;align-items:center;} @media(max-width:520px){.pp-tabs{gap:6px}.pp-tabs .qchip{padding:0 10px;font-size:14px}.pp-tabs .pp-side{font-size:12.5px;padding:0 8px}} .pp-tabs .pp-side{min-height:40px;font-size:13.5px;padding:0 12px;opacity:.8;border-style:dashed;} .pp-tabs .pp-side.sel{opacity:1;border-style:solid;}
+  #pp-root{padding:0 0 90px;} .pp-tabs{display:flex;gap:8px;margin:6px 0 12px;flex-wrap:wrap;} .pp-tabs .qchip{min-height:46px;font-size:15px;padding:0 16px;} .pp-tabs .sp{flex:1;min-width:8px;} #pp-root.pp-full{position:fixed;inset:0;z-index:250;background:#0d0e10;color:#eee;padding:0;display:flex;flex-direction:column;overflow:hidden;height:100dvh}
+  .pb-top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#17181b;border-bottom:1px solid #2a2c31;flex:none;flex-wrap:wrap} .pb-top .sp{flex:1}
+  .pb-clock{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums} .pb-ttl{color:#8b8f98;font-weight:700;font-size:16px}
+  .pb-ic,.pb-tx{min-height:40px;min-width:40px;border:1px solid #34363c;background:#202226;color:#eee;border-radius:10px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;padding:0 12px} .pb-sd{display:none}
+  .pb-seg,.pb-est{display:flex;background:#202226;border-radius:10px;padding:3px;gap:3px} .pb-seg button,.pb-est button{min-height:36px;border:none;background:transparent;color:#a9adb5;font:inherit;font-weight:700;font-size:14px;border-radius:8px;padding:0 14px;cursor:pointer;white-space:nowrap} .pb-seg button.on,.pb-est button.on{background:#3a3d44;color:#fff}
+  .pb-pg{display:flex;align-items:center;gap:6px;color:#a9adb5;font-weight:700} .pb-pg button{min-height:40px;min-width:40px;border:1px solid #34363c;background:#202226;color:#eee;border-radius:10px;font-size:20px;cursor:pointer} .pb-pg button:disabled{opacity:.3}
+  .pb-who{display:flex;gap:8px;align-items:center;padding:8px 12px;overflow-x:auto;flex:none;background:#121316;border-bottom:1px solid #23252a;-webkit-overflow-scrolling:touch} .pb-who span{color:#8b8f98;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;flex:none} .pb-who small{color:#8b8f98}
+  .pb-who button{flex:none;min-height:40px;border:1px solid #34363c;background:#202226;color:#ddd;border-radius:20px;font:inherit;font-weight:700;font-size:14px;padding:0 16px;cursor:pointer} .pb-who button.on{background:#e8e8e8;color:#111;border-color:#e8e8e8}
+  .pb-main{display:flex;flex:1;min-height:0} .pb-side{width:220px;flex:none;background:#131417;border-right:1px solid #23252a;padding:12px;overflow-y:auto} .pb-side.off{display:none} .pb-side h4{margin:0 0 10px;font-size:15px} .pb-side small{color:#8b8f98}
+  .pb-it{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:15px} .pb-it i{width:9px;height:9px;border-radius:3px;flex:none} .pb-it b{min-width:20px} .pb-it span{color:#d6d8dc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pb-grid{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;align-content:start;grid-auto-rows:max-content;overflow-y:auto;padding:12px;-webkit-overflow-scrolling:touch}
+  .pb-grid .pp-card{flex:none;width:auto;height:auto;min-height:0;align-self:start;border:none;border-radius:8px;background:#f5f5f2;color:#151515}
+  .pb-grid .pp-hd{background:#a9d3f1;color:#0c2c46;font-size:16px;padding:9px 12px} .pb-grid .pp-hd.y{background:#f0cc58;color:#3b2d00} .pb-grid .pp-hd.r{background:#b3261e;color:#fff}
+  .pb-grid .pp-tt small{color:#5d6168} .pb-grid .pp-l b.q{color:#b3261e}
+  .pb-dn{background:#1b1d21;border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:3px} .pb-dn b{font-size:18px} .pb-dn span{color:#9a9ea7;font-size:14px}
+  .pb-vacio{grid-column:1/-1;text-align:center;color:#8b8f98;padding:60px 16px;font-size:18px} .pb-vacio small{font-size:14px}
+  @media(max-width:899px){.pb-sd{display:inline-block} .pb-side{position:absolute;left:0;top:0;bottom:0;z-index:5;box-shadow:6px 0 20px rgba(0,0,0,.5)} .pb-main{position:relative} .pb-ttl{display:none}}
+  @media(max-width:640px){.pb-top{gap:6px;padding:6px 8px} .pb-seg button,.pb-est button{padding:0 9px;font-size:13px} .pb-grid{grid-template-columns:1fr}}
+  .pv-q{flex:1;min-width:140px;max-width:340px;min-height:40px;border:1px solid #34363c;background:#202226;color:#eee;border-radius:10px;font:inherit;font-size:15px;padding:0 12px;margin-left:auto}
+  .pv-cat{grid-column:1/-1;font-weight:800;font-size:15px;color:#a9adb5;text-transform:uppercase;letter-spacing:.05em;padding:8px 2px 0}
+  .pv-ph{position:relative;aspect-ratio:16/10;background:#d9d6cd center/cover no-repeat} .pv-ph.no{display:flex;align-items:center;justify-content:center;font-size:54px;background:#e6e3da}
+  .pv-cam{position:absolute;right:8px;bottom:8px;min-height:36px;border:none;border-radius:18px;background:rgba(20,20,22,.78);color:#fff;font:inherit;font-weight:700;font-size:13px;padding:0 12px;cursor:pointer}
+  .pv-grid .pp-card .pp-tt{padding-top:10px}
+  .pp-vt{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px} .pp-vt .qchip{min-height:38px;font-size:14px;padding:0 12px} .pp-card[data-vid] .pp-tt{padding-top:2px} .pp-l.opc{opacity:.7} #pp-vlist .pp-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));overflow:visible;gap:12px;padding:2px 0 8px} #pp-vlist .pp-card{flex:none;width:auto} .pp-tabs{flex-wrap:nowrap;align-items:center;} @media(max-width:520px){.pp-tabs{gap:6px;flex-wrap:wrap}.pp-tabs .qchip{padding:0 10px;font-size:14px}.pp-tabs .pp-side{font-size:12.5px;padding:0 8px}} .pp-tabs .pp-side{min-height:40px;font-size:13.5px;padding:0 12px;opacity:.8;border-style:dashed;} .pp-tabs .pp-side.sel{opacity:1;border-style:solid;}
   .pp-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;} .pp-bar .qchip{min-height:44px;font-size:15px;padding:0 14px;} .pp-bar .sp{flex:1;}
   .pp-quien{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;} .pp-quien .qchip{min-height:46px;font-size:15px;padding:0 14px;}
   .pp-cols{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 14px;align-items:flex-start;-webkit-overflow-scrolling:touch;}
@@ -2710,7 +2733,7 @@ function showPage(id){
   if(id==='prod'){try{iniciarPan();panSuscribir();}catch(e){console.error(e);}suscribirRegistrosProd();setTimeout(()=>PRODREG.mostrar(),30);}
   if(id==='equipo') setTimeout(renderEquipo,50);
   if(id==='mant') moAbrirPagina();
-  if(id==='prep'){try{ppIniciar();ppIniciarUI();}catch(e){console.error(e);}PP.tab='est';setTimeout(ppRender,30);}
+  if(id==='prep'){try{ppIniciar();ppIniciarUI();}catch(e){console.error(e);}PP.tab='est';PP.board=true;PP.pg=0;setTimeout(ppRender,30);}
   if(id==='guia')   setTimeout(renderGuia,50);
   if(id==='pedido') setTimeout(renderPedido,50);
   if(id==='inventario'){iniciarPan();if(PAN.tab==='pan'){panSuscribir();renderPan();}else renderStock();}
@@ -6081,7 +6104,8 @@ function ppIniciar(){
   onSnapshot(query(collection(db,'preparaciones'),where('local','==',code),where('dia','==',getHoy())),s=>{PP.preps=s.docs.map(d=>({...d.data(),id:d.id}));if(PP.tab==='pan')ppRender();},e=>console.error('preparaciones',e));
   onSnapshot(doc(db,'prep_config',code),d=>{const x=d&&typeof d.exists==='function'&&d.exists()?d.data():null;if(x)PP.cfg={...PP.cfg,...x};ppRender();},e=>console.error('prep_config',e));
 }
-function ppPersonal(){return PP.cfg.personal&&PP.cfg.personal.length?PP.cfg.personal:encargadosDeLocal(dispositivo.local);}
+const PP_NO_PREPARAN=['Milton Lozano Morocho','Adriana Montero'];   // no preparan en el Kds
+function ppPersonal(){return (PP.cfg.personal&&PP.cfg.personal.length?PP.cfg.personal:encargadosDeLocal(dispositivo.local)).filter(n=>!PP_NO_PREPARAN.includes(n));}
 // ── tiempo ──
 const ppMS=ms=>{const s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
 const ppCls=ms=>{const m=ms/60000;return m>=PP.cfg.t_rojo?'r':m>=PP.cfg.t_amarillo?'y':'';};
@@ -6219,12 +6243,91 @@ async function ppOrdenPrueba(){
   await setDoc(doc(db,'ordenes_preparacion',id),{id,local:ppCode(),canal:'prueba',numero:num?String(num).padStart(3,'0'):String(Date.now()%1000).padStart(3,'0'),estado:'pendiente',activa:true,pagado:true,cliente:'',items,hora_ms:Date.now(),fecha:serverTimestamp()}).catch(e=>{console.error(e);showToast('❌ No se pudo crear la orden');});
 }
 // ── pantallas ──
+// ── 🖥 Pantalla Kds: tablero a pantalla completa (estilo expeditor). Usa las mismas tarjetas y acciones de siempre ──
+Object.assign(PP,{board:true,done:false,pg:0,side:null});
+const ppBoardOn=()=>PP.tab==='est'&&PP.board!==false;
+const PB_COL=['#e0833a','#2f9e6b','#c9a227','#4a7fd0','#8b5fc4','#d0536b','#1f9aa8','#7a8f2a'];
+const pbColor=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))>>>0;return PB_COL[h%PB_COL.length];};
+function ppBoardCards(){
+  const out=[];
+  PP.ordenes.slice().sort((x,y)=>(x.hora_ms||0)-(y.hora_ms||0)).forEach(o=>(o.items||[]).forEach((it,i)=>{
+    if((it.hechos||0)>=(it.cant||1))return;
+    const r=ppReceta(it),est=r?(r.estacion||'bebidas'):'bebidas';if(est!==PP.est)return;
+    out.push(ppCardHTML(o,i));
+  }));
+  return out;
+}
+function ppBoardDia(){   // «Todo el día»: cuánto falta preparar de cada producto en esta estación
+  const m={};
+  PP.ordenes.forEach(o=>(o.items||[]).forEach(it=>{const f=(it.cant||1)-(it.hechos||0);if(f<=0)return;const r=ppReceta(it),est=r?(r.estacion||'bebidas'):'bebidas';if(est!==PP.est)return;const n=r?r.nombre:it.producto;m[n]=(m[n]||0)+f;}));
+  return Object.keys(m).sort((a,b)=>m[b]-m[a]||a.localeCompare(b)).map(n=>[n,m[n]]);
+}
+const pbHora=()=>new Date().toLocaleTimeString('es-EC',{hour:'numeric',minute:'2-digit'});
+function ppBoardHTML(){
+  const W=window.innerWidth,per=ppPersonal(),cards=ppBoardCards(),dia=ppBoardDia();
+  const side=PP.side===null?W>=900:PP.side,cols=Math.max(1,Math.floor((W-(side?232:0)-20)/285)),pp=Math.max(cols*2,6),pages=Math.max(1,Math.ceil(cards.length/pp));
+  PP.pg=Math.max(0,Math.min(PP.pg,pages-1));
+  const view=cards.slice(PP.pg*pp,(PP.pg+1)*pp);
+  const dn=PP.preps.filter(x=>x.estado==='ok'&&x.tipo==='preparada').sort((a,b)=>((b.ts&&b.ts.toMillis?b.ts.toMillis():b.ts)||0)-((a.ts&&a.ts.toMillis?a.ts.toMillis():a.ts)||0));
+  const grid=PP.done
+    ?(dn.length?dn.map(x=>`<div class="pb-dn"><b>${esc(x.producto||'')}</b><span>${esc(x.por||'')} · preparó en ${ppMS(x.prep_ms||0)} · esperó ${ppMS(x.espera_ms||0)}${x.numero?' · #'+esc(x.numero):''}</span></div>`).join(''):'<div class="pb-vacio">Aún no hay órdenes completadas hoy.</div>')
+    :(view.length?view.join(''):`<div class="pb-vacio">Sin órdenes pendientes${PP.est==='bebidas'?' en bebidas':' en cocina'}.<br><small>Cuando el POS o el kiosko envíen una, aparece aquí.</small></div>`);
+  return `<div class="pb-top"><button class="pb-ic" data-ppb="menu" title="Salir de la pantalla completa">☰</button><b class="pb-clock" id="pb-clock">${pbHora()}</b><span class="pb-ttl">Kds</span>
+    <div class="pb-seg"><button class="${PP.done?'on':''}" data-ppb="done">Completadas</button><button class="${PP.done?'':'on'}" data-ppb="open">${cards.length} abiertas</button></div>
+    <div class="pb-est">${[['bebidas','🥤 Bebidas'],['cocina','🍽 Cocina']].map(([k,l])=>`<button class="${PP.est===k?'on':''}" data-ppe="${k}">${l}</button>`).join('')}</div>
+    <span class="sp"></span><button class="pb-tx" data-ppv="ver">📋 Recetas</button><button class="pb-tx" data-ppa="prueba">＋ Prueba</button><button class="pb-ic pb-sd" data-ppb="side" title="Todo el día">Σ</button>
+    <div class="pb-pg"><button data-ppb="prev" ${PP.pg<=0||PP.done?'disabled':''}>‹</button><span>${PP.done?'—':(PP.pg+1)+'/'+pages}</span><button data-ppb="next" ${PP.pg>=pages-1||PP.done?'disabled':''}>›</button></div></div>
+   <div class="pb-who"><span>Prepara</span>${per.length?per.map(n=>`<button class="${PP.quien===n?'on':''}" data-ppq="${esc(n)}">${esc(n)}</button>`).join(''):'<small>El supervisor agrega al personal en 📖 Recetas › ⚙ Ajustes</small>'}</div>
+   <div class="pb-main"><aside class="pb-side ${side?'':'off'}"><h4>Todo el día</h4>${dia.length?dia.map(([n,q])=>`<div class="pb-it"><i style="background:${pbColor(n)}"></i><b>${q}</b><span>${esc(n)}</span></div>`).join(''):'<small>Nada pendiente</small>'}</aside><div class="pb-grid">${grid}</div></div>`;
+}
+// ── 📋 Ver recetas: cajón de solo lectura (sin pedido, sin pagado, sin tiempo). Mientras el POS y el kiosko no estén listos ──
+const PPV={est:'todas',q:'',tam:{}};
+function ppVerLin(l){
+  if(l.k==='acc')return `<div class="pp-l acc">▸ ${esc(l.nombre)}</div>`;
+  if(l.k==='fill')return `<div class="pp-l"><b class="q">${esc(l.nivel||'hasta arriba')}</b><span>${esc(l.nombre)}</span></div>`;
+  return `<div class="pp-l${l.opc?' opc':''}"><b class="q">${l.sinc?'':ppFmt(l.cant)+' '+esc(ppUni(l.uni,l.cant))}</b><span>${esc(l.nombre)}${l.opc?' <small>(opcional)</small>':''}</span></div>`;
+}
+function ppVerCard(r){
+  const ts=r.tamanos||[],ti=Math.min(PPV.tam[r.id]||0,Math.max(ts.length-1,0)),t=ts[ti];
+  const mods=(r.mods||[]).map(m=>{const x=m.acc==='quitar'?'quita '+esc(m.objetivo||''):m.acc==='cambiar'?'cambia '+esc(m.objetivo||'')+' por '+esc(ppLinTxt(m.lin||{})):'agrega '+esc(ppLinTxt(m.lin||{}));return `<div class="pp-nota">➕ <b>${esc(m.nombre)}</b>: ${x}</div>`;}).join('');
+  const ph=`<div class="pv-ph ${r.foto?'':'no'}" ${r.foto?`style="background-image:url('${r.foto}')"`:''}>${r.foto?'':`<span>${(r.estacion||'bebidas')==='cocina'?'🍽':'🥤'}</span>`}<button class="pv-cam" data-ppfoto="${esc(r.id)}" title="${r.foto?'Cambiar foto':'Agregar foto'}">📷 ${r.foto?'Cambiar':'Foto'}</button></div>`;
+  return `<div class="pp-card" data-vid="${esc(r.id)}">${ph}<div class="pp-tt">${esc(r.nombre)}${(r.nro||(ts.length<=1&&t&&t.nombre))?`<small>${[r.nro?'Nº '+esc(r.nro):'',ts.length<=1&&t&&t.nombre?esc(t.nombre):''].filter(Boolean).join(' · ')}</small>`:''}</div>
+   ${ts.length>1?`<div class="pp-vt">${ts.map((x,i)=>`<button class="qchip ${i===ti?'sel':''}" data-ppvt="${esc(r.id)}|${i}">${esc(x.nombre||'—')}</button>`).join('')}</div>`:''}
+   ${t&&t.vaso?`<div class="pp-vaso">🥤 ${esc(t.vaso)}</div>`:''}
+   <div class="pp-ls">${t&&t.lineas&&t.lineas.length?t.lineas.map(ppVerLin).join(''):'<div class="pp-empty">La receta no tiene líneas</div>'}</div>${mods}${r.desc?`<div class="pp-nota">📝 ${esc(r.desc)}</div>`:''}</div>`;
+}
+function ppVerLista(){
+  const q=sinAc(PPV.q),rs=PP.recetas.filter(r=>r.activa!==false&&(PPV.est==='todas'||(r.estacion||'bebidas')===PPV.est)&&(!q||sinAc(r.nombre+' '+(r.cat||'')).includes(q)));
+  if(!PP.recetas.length)return `<div class="pb-vacio">Aún no hay recetas en este local.<br>El supervisor las crea en 📖 Recetas.</div>`;
+  if(!rs.length)return `<div class="pb-vacio">No hay recetas que coincidan.</div>`;
+  const cats=[...new Set(PP_CATS.concat(rs.map(r=>r.cat||'Otros')))].filter(c=>rs.some(r=>(r.cat||'Otros')===c));
+  return cats.map(c=>`<div class="pv-cat">${esc(c)}</div>${rs.filter(r=>(r.cat||'Otros')===c).sort((a,b)=>(parseInt(a.nro)||999)-(parseInt(b.nro)||999)||a.nombre.localeCompare(b.nombre)).map(ppVerCard).join('')}`).join('');
+}
+function ppVerHTML(){
+  return `<div class="pb-top"><button class="pb-ic" data-ppt="est" title="Volver al tablero">←</button><b class="pb-clock">Recetas</b>
+    <div class="pb-seg">${[['todas','Todas'],['bebidas','🥤 Bebidas'],['cocina','🍽 Cocina']].map(([k,l])=>`<button class="${PPV.est===k?'on':''}" data-ppve="${k}">${l}</button>`).join('')}</div>
+    <input class="pv-q" id="pp-vq" placeholder="🔍 Buscar receta…" value="${esc(PPV.q)}" autocomplete="off"></div>
+   <div class="pb-main"><div class="pb-grid pv-grid" id="pp-vlist">${ppVerLista()}</div></div>`;
+}
+function ppFotoSubir(id){
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;const url=URL.createObjectURL(f),img=new Image();
+    img.onload=async()=>{const m=560,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);const foto=c.toDataURL('image/jpeg',0.72);URL.revokeObjectURL(url);
+      const r=PP.recetas.find(x=>x.id===id);if(r)r.foto=foto;
+      try{await setDoc(doc(db,'recetas_preparacion',id),{foto,actualizado:serverTimestamp()},{merge:true});showToast('✅ Foto guardada');}catch(e){console.error(e);showToast('❌ No se pudo guardar la foto');}
+      if(PP.tab==='ver')ppRender(true);};
+    img.onerror=()=>showToast('❌ No se pudo leer esa foto');img.src=url;};
+  inp.click();
+}
 function ppRender(force){
   const root=$('pp-root');if(!root||document.body.dataset.page!=='prep')return;
   const a=document.activeElement;if(!force&&a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA')&&root.contains(a))return;
-  const tabs=`<div class="pp-tabs"><button class="qchip ${PP.tab==='est'?'sel':''}" data-ppt="est">🥤 Estación</button><span class="sp"></span>${[['rec','📖 Recetas'],['pan','📊 Panel']].map(([k,l])=>`<button class="qchip pp-side ${PP.tab===k?'sel':''}" data-ppt="${k}">${l} 🔒</button>`).join('')}</div>`;
+  const full=ppBoardOn()||PP.tab==='ver';root.classList.toggle('pp-full',full);
+  if(full){root.innerHTML=PP.tab==='ver'?ppVerHTML():ppBoardHTML();ppTick();ppBadge();return;}
+  const tabs=`<div class="pp-tabs"><button class="qchip ${PP.tab==='est'?'sel':''}" data-ppt="est">🖥 Pantalla Kds</button><button class="qchip ${PP.tab==='ver'?'sel':''}" data-ppv="ver">📋 Ver recetas</button><span class="sp"></span>${[['rec','📖 Recetas'],['pan','📊 Panel']].map(([k,l])=>`<button class="qchip pp-side ${PP.tab===k?'sel':''}" data-ppt="${k}">${l} 🔒</button>`).join('')}</div>`;
   let h=tabs;
-  if(PP.tab==='est')h+=ppEstHTML();else if(PP.tab==='rec')h+=ppRecHTML();else h+=ppPanelHTML();
+  if(PP.tab==='est')h+=ppEstHTML();else if(PP.tab==='ver')h+=ppVerHTML();else if(PP.tab==='rec')h+=ppRecHTML();else h+=ppPanelHTML();
   root.innerHTML=h;ppTick();ppBadge();
 }
 function ppBadge(){const b=$('tab-prep');if(!b)return;let n=0;PP.ordenes.forEach(o=>(o.items||[]).forEach(it=>{if((it.hechos||0)<(it.cant||1))n++;}));if(n)b.dataset.n=n;else delete b.dataset.n;}
@@ -6428,6 +6531,27 @@ let _ppUI=false;
 function ppIniciarUI(){
   if(_ppUI)return;_ppUI=true;
   const root=$('pp-root'),ov=$('pp');
+  root.addEventListener('click',e=>{   // tablero a pantalla completa
+    const t=e.target.closest('[data-ppb],[data-ppt="est"]');if(!t)return;
+    if(t.dataset.ppt==='est'){PP.tab='est';PP.board=true;PP.pg=0;PP.done=false;ppRender(true);return;}
+    vib(10);const k=t.dataset.ppb;
+    if(k==='menu'){PP.board=false;ppRender(true);}
+    else if(k==='open'){PP.done=false;ppRender(true);}
+    else if(k==='done'){PP.done=true;ppRender(true);}
+    else if(k==='prev'){PP.pg--;ppRender(true);}
+    else if(k==='next'){PP.pg++;ppRender(true);}
+    else if(k==='side'){const W=window.innerWidth;PP.side=!(PP.side===null?W>=900:PP.side);ppRender(true);}
+  });
+  setInterval(()=>{const c=$('pb-clock');if(c)c.textContent=pbHora();},5000);
+  let _rz;window.addEventListener('resize',()=>{clearTimeout(_rz);_rz=setTimeout(()=>{if(document.body.dataset.page==='prep'&&ppBoardOn())ppRender(true);},200);});
+  root.addEventListener('click',e=>{   // cajón «Ver recetas» (solo lectura)
+    const t=e.target.closest('[data-ppv],[data-ppve],[data-ppvt]');if(!t)return;vib(10);
+    if(t.dataset.ppv){PP.tab='ver';ppRender(true);return;}
+    if(t.dataset.ppve){PPV.est=t.dataset.ppve;ppRender(true);return;}
+    if(t.dataset.ppvt){const [id,i]=t.dataset.ppvt.split('|');PPV.tam[id]=+i;const c=t.closest('.pp-card'),r=PP.recetas.find(x=>x.id===id);if(c&&r)c.outerHTML=ppVerCard(r);}
+  });
+  root.addEventListener('click',e=>{const b=e.target.closest('[data-ppfoto]');if(!b)return;e.stopPropagation();const id=b.dataset.ppfoto;ppSup(()=>ppFotoSubir(id));});
+  root.addEventListener('input',e=>{if(e.target.id!=='pp-vq')return;PPV.q=e.target.value;const l=$('pp-vlist');if(l)l.innerHTML=ppVerLista();});
   setInterval(()=>{if(document.body.dataset.page==='prep')ppTick();},1000);
   document.addEventListener('click',e=>{const u=e.target.closest('[data-ppu]');if(u&&PP.snack){vib(20);ppDeshacer(PP.snack);}});
   root.addEventListener('click',e=>{
@@ -6578,3 +6702,4 @@ if('serviceWorker' in navigator && location.protocol==='https:'){
 </script>
 </body>
 </html>
+  
