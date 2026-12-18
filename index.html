@@ -2185,11 +2185,12 @@ function renderFichaEdit(){
   const d = S.fd, p = d.draft, foto = !!p.foto;
   const row = (lbl, f, val, unit) => '<div class="row"><div>' + lbl + '</div><button class="btn val" data-act="fnum" data-f="' + f + '">' + val + (unit ? ' ' + unit : '') + '</button></div>';
   const dm = m => p.vida[m] > 0 ? p.vida[m] + ' días' : 'No aplica';
-  return '<div class="subbar"><button class="btn" data-act="ficha-cancel">Cancelar</button><div class="subt">' + esc(p.nombre) + '</div><button class="btn okb" data-act="ficha-save">Guardar</button></div><div class="screen fe">' +
-    '<div class="sec f-full"><div class="ftop"><div class="fcol fn"><h3>Nombre del producto</h3><input id="pf-nom" class="btn" style="width:100%;text-align:left" maxlength="40" value="' + esc(p.nombre) + '"></div>' +
-    '<div class="fcol fp"><h3>Presentación</h3><input id="pf-pres" class="btn" style="width:100%;max-width:170px;text-align:left" maxlength="10" placeholder="Ej. 12u" value="' + esc(p.presentacion || '') + '"></div>' +
+  return '<div class="subbar"><button class="btn" data-act="ficha-cancel">Cancelar</button><div class="subt">' + (p.nuevo ? 'Nuevo producto' : esc(p.nombre)) + '</div><button class="btn okb" data-act="ficha-save">Guardar</button></div><div class="screen fe">' +
+    '<div class="sec f-full"><div class="ftop"><div class="fcol fn"><h3>Nombre del producto' + (p.nuevo ? ' <b style="color:#b3261e">*</b>' : '') + '</h3><input id="pf-nom" class="btn" style="width:100%;text-align:left" maxlength="40" placeholder="Ej. Salsa mayo" value="' + esc(p.nombre) + '"></div>' +
+    '<div class="fcol fp"><h3>Presentación</h3><input id="pf-pres" class="btn" style="width:100%;max-width:170px;text-align:left" maxlength="10" placeholder="Ej. frasco 1 L" value="' + esc(p.presentacion || '') + '"></div>' +
     '<div class="fcol fph"><h3>Foto</h3>' + phHTML(p, 'big') + '<div class="fbt"><label class="btn pri" for="pr-ficha-foto">' + ic('camera', 22) + ' ' + (foto ? 'Cambiar' : 'Foto') + '</label><input id="pr-ficha-foto" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px">' + (foto ? '<button class="btn" data-act="foto-del">Quitar</button>' : '') + '</div></div></div></div>' +
-    '<div class="sec f-tall"><h3>Cantidades (' + esc(p.unidad) + ')</h3>' +
+    '<div class="sec f-tall"><h3>Cantidades' + (p.unidad ? ' (' + esc(p.unidad) + ')' : '') + '</h3>' +
+      (p.nuevo ? '<div class="mu small">Batch estándar = lo que sale cuando haces la receta completa (una orden). Ej.: una orden de salsa mayo rinde 5 litros.</div><div class="row"><div>¿En qué se cuenta? <b style="color:#b3261e">*</b></div><select id="pf-uni" class="btn" style="min-width:150px"><option value="">Elige…</option>' + UNIDADES_NUEVO.map(u => '<option' + (p.unidad === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></div>' : '') +
       row('Batch estándar', 'batch', fmt(p.batch), p.unidad) + row('Avisar si pasa de', 'max', p.max > 0 ? fmt(p.max) : '3 batches', p.max > 0 ? p.unidad : '') +
       row('Unidades por paquete (1 etiqueta por paquete)', 'por_etiqueta', p.por_etiqueta > 0 ? fmt(p.por_etiqueta) : 'Sin paquete: 1 etiqueta', p.por_etiqueta > 0 ? p.unidad : '') +
       '<div class="r2"><button class="btn sw ' + (p.solo_batch ? 'on' : '') + '" data-act="ftog" data-f="solo_batch"><span>Solo por batch</span><b>' + (p.solo_batch ? 'Sí' : 'No') + '</b></button>' +
@@ -2197,7 +2198,7 @@ function renderFichaEdit(){
     '<div class="sec"><h3>Precio</h3>' + row('Precio de venta', 'precio', p.precio > 0 ? money(p.precio) : 'No aplica', '') + '<div class="mu small">Si el producto lleva precio, ponlo aquí y saldrá en la etiqueta. Si no, déjalo en «No aplica».</div></div>' +
     '<div class="sec"><h3>Vida útil</h3>' + row('Refrigerado', 'vida.ref', dm('ref'), '') + row('Congelado', 'vida.con', dm('con'), '') + row('Ambiente', 'vida.amb', dm('amb'), '') +
       '<div class="mu small">Conservación que aparece primero:</div><div class="modos">' + ['ref', 'con', 'amb'].filter(m => p.vida[m] > 0).map(m => '<button class="btn ' + (p.modo_defecto === m ? 'on' : '') + '" data-act="fdef" data-v="' + m + '">' + MODOS[m] + '</button>').join('') + '</div></div>' +
-    (((p.etapas || []).length || !(p.receta || []).length) ? '' : recetaHTML(p)) + rxEditHTML(p) +     '<div class="sec f-full"><button class="btn" data-act="pdel" style="color:#b3261e;border-color:#b3261e">🗑 Eliminar este producto de la lista</button><div class="mu small">Solo se quita de la lista de este local. Lo ya registrado no se borra.</div></div></div>';
+    (((p.etapas || []).length || !(p.receta || []).length) ? '' : recetaHTML(p)) + rxEditHTML(p) +     (p.nuevo ? '' : '<div class="sec f-full"><button class="btn" data-act="pdel" style="color:#b3261e;border-color:#b3261e">🗑 Eliminar este producto de la lista</button><div class="mu small">Solo se quita de la lista de este local. Lo ya registrado no se borra.</div></div>') + '</div>';
 }
 const getField = (o, f) => f.indexOf('.') >= 0 ? o[f.split('.')[0]][f.split('.')[1]] : o[f];
 const setField = (o, f, v) => { if(f.indexOf('.') >= 0) o[f.split('.')[0]][f.split('.')[1]] = v; else o[f] = v; };
@@ -2207,13 +2208,28 @@ function onPhoto(file){
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); S.fd.draft.foto = c.toDataURL('image/jpeg', 0.72); URL.revokeObjectURL(url); toast('Foto lista. Toca Guardar para conservarla.'); render(); };
   img.onerror = () => toast('No se pudo leer esa foto'); img.src = url;
 }
+const UNIDADES_NUEVO = ['kilos','libras','litros','galones','unidades','porciones','frascos','fundas','paquetes','cajas'];
+function fichaNueva(volver){   // «Agregar producto» va directo a la ficha en blanco
+  const sec = estacionDe(S.op).secciones[0];
+  const f = {id:'', nuevo:true, seccion:sec, nombre:'', presentacion:'', unidad:'', codigo:'', decimales:0, batch:0, solo_batch:0, por_etiqueta:0, max:0, precio:0, modo_defecto:'ref', vida:{ref:0, con:0, amb:0}, foto:null, receta:[], etapas:[], pasos:[]};
+  S.fd = {id:'', nuevo:true, draft:f}; S.nuevoVolver = volver; S.screen = 'ficha'; closeModal(); render(); renderTop();
+}
 function guardarFicha(){
   const d = S.fd; if(!d) return; const p = d.draft;
+  if(p.nuevo){
+    const nom = (((document.getElementById('pf-nom') || {}).value) || p.nombre || '').replace(/[|]/g, ' ').trim(); p.nombre = nom;
+    if(!nom){ snd('warn'); toast('Escribe el nombre del producto'); return; }
+    if(!(p.batch > 0)){ snd('warn'); toast('Falta cuánto sale de una orden (Batch estándar)'); return; }
+    if(!(p.unidad || '').trim()){ snd('warn'); toast('Elige en qué unidad se cuenta (kilos, litros…)'); return; }
+    const id = slug(p.seccion + ' ' + nom + ' ' + (p.presentacion || ''));
+    if(PROD_ALL.some(x => x.id === id)){ snd('warn'); toast('Ese producto ya existe en la lista'); return; }
+    catAgregar(p.seccion, nom, p.batch, p.unidad, p.presentacion || ''); p.id = id; p.nuevo = false; d.nuevo = false; d.id = id;
+  }
   if(!(p.batch > 0)){ snd('warn'); toast('Falta cuánto sale de una orden (batch estándar)'); return; }
   if(!(p.unidad || '').trim()){ snd('warn'); toast('Falta la unidad del producto'); return; }
   const doc = {id:p.id, nombre:p.nombre, presentacion:p.presentacion, unidad:p.unidad, codigo:p.codigo, decimales:p.decimales ? 1 : 0, batch:p.batch, solo_batch:p.solo_batch ? 1 : 0, por_etiqueta:p.por_etiqueta || 0, max:p.max || 0, precio:p.precio > 0 ? round2(p.precio) : 0, modo_defecto:p.modo_defecto, vida:p.vida, receta:rxRecetaPlana(p), etapas:(p.etapas || []).map(e => ({n:e.n, lin:(e.lin || []).filter(l => l.nombre).map(l => ({nombre:l.nombre, cant:l.cant || 0, u:l.u || 'g', mid:l.mid || ''}))})), pasos:(p.pasos || []).filter(x => (x.t || x.x)).map(x => ({t:x.t || '', x:x.x || '', tm:x.tm || '', tp:x.tp || '', f:x.f || ''})), sinpct:p.sinpct ? 1 : 0, foto:p.foto || null};
   Promise.resolve().then(() => STORE.guardarFicha(doc)).catch(e => { console.error(e); toast('No se pudo guardar la ficha'); });
-  S.fichas[p.id] = doc; S.fd = null; S.screen = 'fichas'; render(); toast('Ficha guardada');
+  S.fichas[p.id] = doc; S.fd = null; S.screen = S.nuevoVolver || 'fichas'; S.nuevoVolver = null; render(); renderTop(); toast('Ficha guardada');
 }
 
 /* ---------- Agregar / eliminar productos de la lista (cada local tiene la suya) ---------- */
@@ -2397,8 +2413,8 @@ function onClick(e){
     case 'reprint': { const r = S.regs.filter(x => x.id === d.id)[0]; if(r && r.vence) imprimirReg(r, true).then(ok => { if(ok) toast('Etiquetas enviadas otra vez'); }); break; }
     case 'ficha': { const f = fichaDe(d.pid); S.fd = {id:f.id, draft:JSON.parse(JSON.stringify(f))}; S.screen = 'ficha'; closeModal(); render(); renderTop(); break; }
     case 'ffalta': S.filtroFalta = !S.filtroFalta; render(); break;
-    case 'padd': if(!catOk()) break; S.addDirecto = false; modalAgregar(); break;
-    case 'padd0': if(!catOk()) break; S.addDirecto = true; modalAgregar(); break;
+    case 'padd': if(!catOk()) break; fichaNueva('fichas'); break;
+    case 'padd0': if(!catOk()) break; fichaNueva('main'); break;
     case 'eren': { if(!catOk()) break; openModal('<div class="mt">Cambiar nombre de la estación</div><input id="pe-ren" class="btn" style="width:100%;text-align:left" maxlength="30" value="' + esc(lbl(S.op)) + '"><div class="row"><button class="btn" data-act="mclose" style="flex:1">Cancelar</button><button class="btn okb" data-act="eren-ok" style="flex:1">Guardar</button></div>', 'wide'); break; }
     case 'eren-ok': { const v = (((document.getElementById('pe-ren') || {}).value) || '').replace(/[|#]/g, ' ').replace(/\s+/g, ' ').trim(); if(!v){ toast('Escribe el nombre de la estación'); break; } if(OPERADORES.some(o => o !== S.op && sinAc(lbl(o)).toLowerCase() === sinAc(v).toLowerCase())){ toast('Ya existe esa estación'); break; } if(v === S.op) delete ETIQ[S.op]; else ETIQ[S.op] = v; catGuardar(catLineas()); closeModal(); render(); renderTop(); toast('Nombre guardado'); break; }
     case 'pvaciar': if(!catOk()) break; openModal('<div class="mt">¿Vaciar TODOS los productos?</div><div class="mu small" style="text-align:center">Se quitan los ' + PROD_ALL.length + ' productos de la lista de este local (todas las estaciones). Lo ya registrado no se borra. Después los agregas uno por uno.</div><div class="row"><button class="btn" data-act="mclose" style="flex:1">No</button><button class="btn okb" data-act="pvaciar-ok" style="flex:1;background:#b3261e">Sí, vaciar</button></div>'); break;
@@ -2410,7 +2426,7 @@ function onClick(e){
     case 'padd-ok': agregarOk(d.sec); break;
     case 'pdel': { if(!catOk()) break; const q = S.fd && S.fd.draft; if(q) openModal('<div class="mt">¿Eliminar «' + esc(q.nombre) + '»?</div><div class="mu small" style="text-align:center">Se quita de la lista de este local. Lo ya registrado no se borra.</div><div class="row"><button class="btn" data-act="mclose" style="flex:1">No</button><button class="btn okb" data-act="pdel-ok" style="flex:1;background:#b3261e">Sí, eliminar</button></div>'); break; }
     case 'pdel-ok': { const q = S.fd && S.fd.draft; if(q){ catQuitar(q.id); if(S.pid === q.id) S.pid = null; S.fd = null; S.screen = 'fichas'; closeModal(); render(); renderTop(); toast('Producto eliminado'); } break; }
-    case 'ficha-cancel': S.fd = null; S.screen = 'fichas'; render(); break;
+    case 'ficha-cancel': S.fd = null; S.screen = S.nuevoVolver || 'fichas'; S.nuevoVolver = null; render(); renderTop(); break;
     case 'ficha-save': guardarFicha(); break;
     case 'foto-del': S.fd.draft.foto = null; render(); break;
     case 'ftog': { const dr = S.fd.draft; dr[d.f] = dr[d.f] ? 0 : 1; render(); break; }
@@ -2465,7 +2481,8 @@ function onClick(e){
 
 /* ═══ 5. ARRANQUE: Morochos OS llama a PRODREG.init() al entrar ═══ */
 document.addEventListener('click', onClick, false);
-document.addEventListener('input', e => { if(e.target && e.target.id === 'pf-pres' && S.fd){ S.fd.draft.presentacion = e.target.value.replace(/[|]/g, ' ').trim(); } if(e.target && e.target.id === 'pf-nom' && S.fd){ const v = e.target.value.replace(/[|]/g, ' '); if(v.trim()) S.fd.draft.nombre = v.trim(); } });
+document.addEventListener('input', e => { if(e.target && e.target.id === 'pf-pres' && S.fd){ S.fd.draft.presentacion = e.target.value.replace(/[|]/g, ' ').trim(); } if(e.target && e.target.id === 'pf-nom' && S.fd){ const v = e.target.value.replace(/[|]/g, ' '); if(v.trim() || S.fd.draft.nuevo) S.fd.draft.nombre = v.trim(); } });
+document.addEventListener('change', e => { if(e.target && e.target.id === 'pf-uni' && S.fd){ S.fd.draft.unidad = e.target.value; render(); } });
 document.addEventListener('input', e => { const t = e.target; if(!t || !t.dataset || !t.dataset.rzf || !S.fd) return; const dr = S.fd.draft, f = t.dataset.rzf, v = String(t.value || '').replace(/[|]/g, ' ');
   if(f === 'en'){ dr.etapas[+t.dataset.e].n = v; } else { const x = dr.pasos[+t.dataset.i]; if(!x) return; if(f === 'pt') x.t = v; else if(f === 'px') x.x = v; else if(f === 'ptm') x.tm = v; else if(f === 'ptp') x.tp = v; } });
 document.addEventListener('change', e => { const t = e.target; if(t && t.dataset && t.dataset.rzfoto !== undefined && t.files && t.files[0] && S.fd){ const i = +t.dataset.rzfoto, img = new Image(), url = URL.createObjectURL(t.files[0]);
