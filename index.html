@@ -1663,9 +1663,10 @@ function rxCosto(f, k){
   const und = f.batch > 0 ? f.batch * k : 0, unit = und > 0 ? tot / und : 0;
   return {tot:tot, unit:unit, und:und, falta:falta, n:n, pct:(f.precio > 0 && tot > 0 && und > 0) ? unit / f.precio * 100 : null};
 }
+const esPan = () => /^Panader/i.test(String(S.op || ''));   // % panadero y presentación solo aplican a Panadería
 function rxHTML(f){
   const base = rxBaseH(f), k = RX.k, tabs = [['rec', 'Ingredientes'], ['pro', 'Proceso']];   // el costo se analiza en Gestión › Costos (solo manager)
-  const H = base * k, pctOn = base > 0 && !f.sinpct;
+  const H = base * k, pctOn = base > 0 && !f.sinpct && esPan();
   let b = '';
   if(RX.tab === 'rec'){
     if(!(f.etapas || []).length) b = '<div class="mu" style="padding:24px 4px">Este producto todavía no tiene receta. Se agrega en Menú → Fichas de producto → este producto.</div>';
@@ -1740,7 +1741,6 @@ const RX_PANETTONE = {
 function rxEditHTML(p){
   const et = p.etapas || [], ps = p.pasos || [];
   let h = '<div class="sec f-full"><h3>Ingredientes</h3><div class="mu small">Se ven al dar doble toque al producto. Enlaza cada ingrediente al inventario (📦) para calcular el costo.</div>';
-  if(!et.length) h += '<button class="btn" data-act="rz-seed">📥 Cargar ejemplo: Panettone Morochos V1</button>';
   et.forEach((e, ei) => {
     h += '<div class="rz-ed"><div class="row"><input class="btn" style="flex:1;text-align:left" data-rzf="en" data-e="' + ei + '" maxlength="40" value="' + esc(e.n) + '"><button class="btn" data-act="rz-edel" data-e="' + ei + '" style="color:#b3261e;border-color:#b3261e;min-width:0">✕</button></div>';
     (e.lin || []).forEach((l, li) => {
@@ -1752,7 +1752,7 @@ function rxEditHTML(p){
     h += '<button class="btn" data-act="rz-ladd" data-e="' + ei + '">＋ Ingrediente</button></div>';
   });
   h += '<button class="btn" data-act="rz-eadd">' + (et.length ? '＋ Etapa' : '＋ Agregar ingredientes') + '</button>';
-  if(et.length) h += '<button class="btn sw ' + (p.sinpct ? '' : 'on') + '" data-act="ftog" data-f="sinpct"><span>Mostrar % panadero</span><b>' + (p.sinpct ? 'No' : 'Sí') + '</b></button>';
+  if(et.length && esPan()) h += '<button class="btn sw ' + (p.sinpct ? '' : 'on') + '" data-act="ftog" data-f="sinpct"><span>Mostrar % panadero</span><b>' + (p.sinpct ? 'No' : 'Sí') + '</b></button>';
   h += '</div><div class="sec f-full"><h3>Proceso</h3>';
   ps.forEach((x, i) => {
     h += '<div class="rz-ed"><div class="row"><b class="rz-pn">Paso ' + (i + 1) + '</b><input class="btn" style="flex:1;text-align:left" data-rzf="pt" data-i="' + i + '" maxlength="60" placeholder="Título del paso" value="' + esc(x.t || '') + '">' +
@@ -2217,18 +2217,18 @@ function renderFichaEdit(){
   const dm = m => p.vida[m] > 0 ? p.vida[m] + ' días' : 'No aplica';
   return '<div class="subbar"><button class="btn" data-act="ficha-cancel">Cancelar</button><div class="subt">' + (p.nuevo ? 'Nuevo producto' : esc(p.nombre)) + '</div><button class="btn okb" data-act="ficha-save">Guardar</button></div><div class="screen fe">' +
     '<div class="sec f-full"><div class="ftop"><div class="fcol fn"><h3>Nombre del producto' + (p.nuevo ? ' <b style="color:#b3261e">*</b>' : '') + '</h3><input id="pf-nom" class="btn" style="width:100%;text-align:left" maxlength="40" placeholder="Ej. Salsa mayo" value="' + esc(p.nombre) + '"></div>' +
-    '<div class="fcol fp"><h3>Presentación</h3><input id="pf-pres" class="btn" style="width:100%;max-width:170px;text-align:left" maxlength="10" placeholder="Ej. frasco 1 L" value="' + esc(p.presentacion || '') + '"></div>' +
+    (esPan() ? '<div class="fcol fp"><h3>Presentación</h3><input id="pf-pres" class="btn" style="width:100%;max-width:170px;text-align:left" maxlength="10" placeholder="Ej. frasco 1 L" value="' + esc(p.presentacion || '') + '"></div>' : '') +
     '<div class="fcol fph"><h3>Foto</h3>' + phHTML(p, 'big') + '<div class="fbt"><label class="btn pri" for="pr-ficha-foto">' + ic('camera', 22) + ' ' + (foto ? 'Cambiar' : 'Foto') + '</label><input id="pr-ficha-foto" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px">' + (foto ? '<button class="btn" data-act="foto-del">Quitar</button>' : '') + '</div></div></div></div>' +
     '<div class="sec f-tall"><h3>Cantidades' + (p.unidad ? ' (' + esc(p.unidad) + ')' : '') + '</h3>' +
-      (p.nuevo ? '<div class="mu small">Batch estándar = lo que sale cuando haces la receta completa (una orden). Ej.: una orden de salsa mayo rinde 5 litros.</div><div class="row"><div>¿En qué se cuenta? <b style="color:#b3261e">*</b></div><select id="pf-uni" class="btn" style="min-width:150px"><option value="">Elige…</option>' + UNIDADES_NUEVO.map(u => '<option' + (p.unidad === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></div>' : '') +
-      row('Batch estándar', 'batch', fmt(p.batch), p.unidad) + row('Avisar si pasa de', 'max', p.max > 0 ? fmt(p.max) : '3 batches', p.max > 0 ? p.unidad : '') +
+      (p.nuevo ? '<div class="mu small">Cantidad de 1 orden = lo que sale cuando haces la receta completa. Ej.: una orden de salsa mayo rinde 5 litros.</div><div class="row"><div>¿En qué se cuenta? <b style="color:#b3261e">*</b></div><select id="pf-uni" class="btn" style="min-width:150px"><option value="">Elige…</option>' + UNIDADES_NUEVO.map(u => '<option' + (p.unidad === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></div>' : '') +
+      row(esPan() ? 'Batch estándar' : 'Cantidad de 1 orden', 'batch', fmt(p.batch), p.unidad) + row('Avisar si pasa de', 'max', p.max > 0 ? fmt(p.max) : '3 batches', p.max > 0 ? p.unidad : '') +
       row('Unidades por paquete (1 etiqueta por paquete)', 'por_etiqueta', p.por_etiqueta > 0 ? fmt(p.por_etiqueta) : 'Sin paquete: 1 etiqueta', p.por_etiqueta > 0 ? p.unidad : '') +
       '<div class="r2"><button class="btn sw ' + (p.solo_batch ? 'on' : '') + '" data-act="ftog" data-f="solo_batch"><span>Solo por batch</span><b>' + (p.solo_batch ? 'Sí' : 'No') + '</b></button>' +
       '<button class="btn sw ' + (p.decimales ? 'on' : '') + '" data-act="ftog" data-f="decimales"><span>Permite decimales</span><b>' + (p.decimales ? 'Sí' : 'No') + '</b></button></div></div>' +
-    '<div class="sec"><h3>Precio</h3>' + row('Precio de venta', 'precio', p.precio > 0 ? money(p.precio) : 'No aplica', '') + '<div class="mu small">Si el producto lleva precio, ponlo aquí y saldrá en la etiqueta. Si no, déjalo en «No aplica».</div></div>' +
     '<div class="sec"><h3>Vida útil</h3>' + row('Refrigerado', 'vida.ref', dm('ref'), '') + row('Congelado', 'vida.con', dm('con'), '') + row('Ambiente', 'vida.amb', dm('amb'), '') +
       '<div class="mu small">Conservación que aparece primero:</div><div class="modos">' + ['ref', 'con', 'amb'].filter(m => p.vida[m] > 0).map(m => '<button class="btn ' + (p.modo_defecto === m ? 'on' : '') + '" data-act="fdef" data-v="' + m + '">' + MODOS[m] + '</button>').join('') + '</div></div>' +
-    (((p.etapas || []).length || !(p.receta || []).length) ? '' : recetaHTML(p)) + rxEditHTML(p) +     (p.nuevo ? '' : '<div class="sec f-full"><button class="btn" data-act="pdel" style="color:#b3261e;border-color:#b3261e">🗑 Eliminar este producto de la lista</button><div class="mu small">Solo se quita de la lista de este local. Lo ya registrado no se borra.</div></div>') + '</div>';
+    (((p.etapas || []).length || !(p.receta || []).length) ? '' : recetaHTML(p)) + rxEditHTML(p) +         '<div class="sec f-full"><h3>Precio</h3>' + row('Precio de venta', 'precio', p.precio > 0 ? money(p.precio) : 'No aplica', '') + '<div class="mu small">Si el producto lleva precio, ponlo aquí y saldrá en la etiqueta. Si no, déjalo en «No aplica».</div></div>' +
+    (p.nuevo ? '' : '<div class="sec f-full"><button class="btn" data-act="pdel" style="color:#b3261e;border-color:#b3261e">🗑 Eliminar este producto de la lista</button><div class="mu small">Solo se quita de la lista de este local. Lo ya registrado no se borra.</div></div>') + '</div>';
 }
 const getField = (o, f) => f.indexOf('.') >= 0 ? o[f.split('.')[0]][f.split('.')[1]] : o[f];
 const setField = (o, f, v) => { if(f.indexOf('.') >= 0) o[f.split('.')[0]][f.split('.')[1]] = v; else o[f] = v; };
@@ -2238,7 +2238,7 @@ function onPhoto(file){
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); S.fd.draft.foto = c.toDataURL('image/jpeg', 0.72); URL.revokeObjectURL(url); toast('Foto lista. Toca Guardar para conservarla.'); render(); };
   img.onerror = () => toast('No se pudo leer esa foto'); img.src = url;
 }
-const UNIDADES_NUEVO = ['kilos','libras','litros','galones','unidades','porciones','frascos','fundas','paquetes','cajas'];
+const UNIDADES_NUEVO = ['gramos','kilos','libras','litros','galones','unidades','porciones','frascos','fundas','paquetes','cajas'];
 function fichaNueva(volver){   // «Agregar producto» va directo a la ficha en blanco
   const sec = estacionDe(S.op).secciones[0];
   const f = {id:'', nuevo:true, seccion:sec, nombre:'', presentacion:'', unidad:'', codigo:'', decimales:0, batch:0, solo_batch:0, por_etiqueta:0, max:0, precio:0, modo_defecto:'ref', vida:{ref:0, con:0, amb:0}, foto:null, receta:[], etapas:[], pasos:[]};
@@ -2249,7 +2249,7 @@ function guardarFicha(){
   if(p.nuevo){
     const nom = (((document.getElementById('pf-nom') || {}).value) || p.nombre || '').replace(/[|]/g, ' ').trim(); p.nombre = nom;
     if(!nom){ snd('warn'); toast('Escribe el nombre del producto'); return; }
-    if(!(p.batch > 0)){ snd('warn'); toast('Falta cuánto sale de una orden (Batch estándar)'); return; }
+    if(!(p.batch > 0)){ snd('warn'); toast('Falta cuánto sale de una orden (Cantidad de 1 orden)'); return; }
     if(!(p.unidad || '').trim()){ snd('warn'); toast('Elige en qué unidad se cuenta (kilos, litros…)'); return; }
     const id = slug(p.seccion + ' ' + nom + ' ' + (p.presentacion || ''));
     if(PROD_ALL.some(x => x.id === id)){ snd('warn'); toast('Ese producto ya existe en la lista'); return; }
@@ -2464,7 +2464,7 @@ function onClick(e){
     case 'fdef': S.fd.draft.modo_defecto = d.v; render(); break;
     case 'fnum': {
       const dr = S.fd.draft, f2 = d.f, cero = f2 !== 'batch', esDias = f2.indexOf('vida.') === 0;
-      const lbl = {batch:'Batch estándar', max:'Avisar si pasa de', por_etiqueta:'Unidades por paquete', precio:'Precio de venta', 'vida.ref':'Días refrigerado', 'vida.con':'Días congelado', 'vida.amb':'Días ambiente'}[f2];
+      const lbl = {batch:'Cantidad de 1 orden', max:'Avisar si pasa de', por_etiqueta:'Unidades por paquete', precio:'Precio de venta', 'vida.ref':'Días refrigerado', 'vida.con':'Días congelado', 'vida.amb':'Días ambiente'}[f2];
       pedirNumero({titulo:lbl + (cero ? (f2 === 'precio' ? ' (0 = no aplica)' : ' (0 = no aplica o automático)') : ''), unidad:esDias ? 'días' : f2 === 'precio' ? '$' : dr.unidad, valor:getField(dr, f2) || '', cero:cero, dec:f2 === 'precio' || (!esDias && !!dr.decimales),
         onOk:v => { setField(dr, f2, v); if(esDias && dr.vida[dr.modo_defecto] <= 0){ const m = ['ref', 'con', 'amb'].filter(x => dr.vida[x] > 0)[0]; if(m) dr.modo_defecto = m; } render(); }});
       break;
@@ -5410,7 +5410,7 @@ const RX_A={
   badge:n=>{_rxN=n;recBadges();},
   mp:(pid,nom)=>{try{return mpDe(pid,nom)||null;}catch(e){return null;}},
   mpNuevo:(pid,nom,uni)=>{try{   // el producto pedido aún no está en Materia prima: se crea con lo que se pidió
-    const u=String(uni||'').toLowerCase().trim(),um={kg:'kg',kilo:'kg',kilos:'kg',g:'g',gr:'g',lb:'lb',libra:'lb',libras:'lb',lt:'litros',l:'litros',litro:'litros',litros:'litros',ml:'ml'}[u]||'unidades';
+    const u=String(uni||'').toLowerCase().trim(),um={kg:'kg',kilo:'kg',kilos:'kg',g:'g',gr:'g',gramo:'g',gramos:'g',lb:'lb',libra:'lb',libras:'lb',lt:'litros',l:'litros',litro:'litros',litros:'litros',ml:'ml'}[u]||'unidades';
     const id='mp_'+panNorm(nom).replace(/[^a-z0-9]+/g,'_')+'_'+panCode(),n=(PAN.d.mp||[]).length+1+(PAN.mpNuevos=(PAN.mpNuevos||0)+1)-1;
     return {_id:id,nombre:nom,codigo:'MP-'+String(n).padStart(3,'0'),unidad:um,nuevo:true,doc:{local:panCode(),nombre:nom,codigo:'MP-'+String(n).padStart(3,'0'),unidad:um,minimo:0,precio:0,producto_id:pid||'',activo:true,actualizado:serverTimestamp(),por:'recepción'}};
   }catch(e){return null;}}
