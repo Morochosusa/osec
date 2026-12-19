@@ -47,6 +47,8 @@
   @media(max-width:480px){.gbar{gap:2px;padding:4px}.gbar button{font-size:11.5px;padding:0 3px}}
 
   .section-head{margin-bottom:16px;}
+  .cs-h{all:unset;display:grid;grid-template-columns:minmax(120px,2fr) repeat(4,minmax(70px,1fr)) auto;gap:6px 12px;align-items:center;width:100%;cursor:pointer;box-sizing:border-box}
+  @media(max-width:760px){.cs-h{grid-template-columns:repeat(2,1fr)}.cs-h>b:first-child{grid-column:1/-1}.cs-h>span:last-child{grid-column:1/-1}}
   .section-head h2{font-size:20px;font-weight:800;color:var(--black);}
   .section-head p{font-size:13px;color:var(--gray-4);margin-top:3px;}
 
@@ -485,7 +487,7 @@
   #pr-root .card{position:relative;display:flex;flex-direction:column;text-align:left;padding:8px 8px 13px;gap:6px;background:var(--s1);border:3px solid var(--bd);border-radius:16px;font:inherit;color:inherit;cursor:pointer;min-height:calc(var(--u)*150px);margin:0}
   #pr-root .card:active{transform:scale(.98)}
   #pr-root .card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-  #pr-root .card.sel{border-color:var(--ac);background:var(--acbg)} #pr-root .card.drag-src{opacity:.35;outline:2px dashed var(--ac)} #pr-root .quienbtn{width:100%;min-height:48px;margin-bottom:8px;justify-content:flex-start;text-align:left} #pr-root .qn{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px} #pr-root .qn .btn{min-height:44px;padding:0 14px;font-size:15px} #pr-root #pr-grid .card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  #pr-root .card.sel{border-color:var(--ac);background:var(--acbg)} #pr-root .card.drag-src{opacity:.35;outline:2px dashed var(--ac)} #pr-root .addtile{border:2px dashed var(--bd);background:transparent;box-shadow:none;color:var(--mu)} #pr-root .addtile .addph{display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:500;background:transparent;color:var(--mu)} #pr-root .quienbtn{width:100%;min-height:48px;margin-bottom:8px;justify-content:flex-start;text-align:left} #pr-root .qn{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px} #pr-root .qn .btn{min-height:44px;padding:0 14px;font-size:15px} #pr-root #pr-grid .card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   #pr-root .card.falta .nm::after{content:" ⚠";color:var(--wn)}
   #pr-root .tick{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;background:var(--ac);color:var(--acfg);display:none;align-items:center;justify-content:center}
   #pr-root .card.sel .tick{display:flex}
@@ -1201,6 +1203,13 @@
 </div>
 
 <!-- ═══ TIPS ═══ -->
+<div class="page" id="page-costos">
+  <div style="padding-top:10px">
+    <div class="section-head"><h2>💰 Costos</h2><p>Costo de cada producto de Producción según las recetas y los precios del inventario. Solo manager.</p></div>
+    <div id="cs-body"></div>
+  </div>
+</div>
+
 <div class="page" id="page-conf">
   <div style="padding-top:10px">
     <div class="section-head"><h2>⚙️ Configuración</h2><p>Conexión y opciones del manager.</p></div>
@@ -1647,7 +1656,7 @@ function rxCosto(f, k){
   return {tot:tot, unit:unit, und:und, falta:falta, n:n, pct:(f.precio > 0 && tot > 0 && und > 0) ? unit / f.precio * 100 : null};
 }
 function rxHTML(f){
-  const base = rxBaseH(f), k = RX.k, tabs = [['rec', 'Ingredientes'], ['pro', 'Proceso'], ['cos', (RX.costoUntil > Date.now() || !(CODIGO_ADMIN > 0)) ? 'Costo' : '🔒 Costo']];
+  const base = rxBaseH(f), k = RX.k, tabs = [['rec', 'Ingredientes'], ['pro', 'Proceso']];   // el costo se analiza en Gestión › Costos (solo manager)
   const H = base * k, pctOn = base > 0 && !f.sinpct;
   let b = '';
   if(RX.tab === 'rec'){
@@ -1824,10 +1833,11 @@ function renderGrid(){
   const g = $('#pr-grid'); if(!g) return; const prods = visibles();
   if(!prods.length){ g.innerHTML = '<button class="card" data-act="padd0"><div class="ph" style="--h:255;font-size:64px;font-weight:600">＋</div><div class="nm">Agregar producto</div><div class="un">Toca para crear el primero</div></button>'; return; }
   let secPrev = '';
+  const mas = '<button class="card addtile" data-act="padd0" aria-label="Agregar producto"><div class="ph addph">＋</div><div class="nm">Agregar</div></button>';
   g.innerHTML = prods.map((p, ix) => {
     const f = fichaDe(p.id), hd = (estacionDe(S.op).secciones.length > 1 && p.seccion !== secPrev) ? '<div class="gsec">' + esc(SECCION_NOMBRE[p.seccion] || p.seccion) + '</div>' : ''; secPrev = p.seccion;
     return hd + '<button class="card' + (S.pid === p.id ? ' sel' : '') + (tieneVida(f) ? '' : ' falta') + '" data-act="sel" data-pid="' + p.id + '"><span class="tick">' + ic('check', 20) + '</span>' + ((f.etapas.length || f.pasos.length) ? '<span class="rzb" data-act="rz-ver" data-pid="' + p.id + '" aria-label="Ver receta">📖</span>' : '') + phHTML(f) + '<div class="nm"><span class="pnum">' + (ix + 1) + '.</span> ' + esc(f.nombre) + '</div><div class="un">' + esc(f.presentacion) + '</div></button>';
-  }).join('');
+  }).join('') + mas;
 }
 /* ---------- ordenar productos: mantener presionado un producto → mover ---------- */
 function abrirMover(pid){
@@ -2517,6 +2527,12 @@ window.PRODREG = {
   setFichas(obj){ S.fichas = obj || {}; if(S.screen === 'main'){ renderGrid(); renderPanel(); } else if(S.screen === 'fichas') render(); },
   productos(estacion){ return PROD_ALL.filter(p => (estacionDe(estacion).secciones.indexOf(p.seccion) >= 0)).map(p => { const f = fichaDe(p.id); return {id:p.id, nombre:f.nombre, unidad:f.unidad, presentacion:f.presentacion, foto:f.foto}; }); },
   mostrar(){ layout(); refrescar(); },
+  costos(){   // para Gestión › Costos: una fila por producto de cada área (solo lectura)
+    return OPERADORES.filter(op => BLOQUEADAS.indexOf(op) < 0).map(op => ({area:op, rows:PROD_ALL.filter(p => p.seccion === op).map(p => {
+      const f = fichaDe(p.id), c = rxCosto(f, 1), lin = rxLineas(f).filter(l => l.cant > 0).map(l => ({n:l.nombre, cant:l.cant, u:l.u, c:l.mid ? costoLinea({mid:l.mid, cant:l.cant, u:l.u}) : null}));
+      return {id:p.id, nombre:f.nombre, unidad:f.unidad, batch:f.batch, tot:c.tot, unit:c.unit, precio:f.precio > 0 ? f.precio : 0, pct:c.pct, falta:c.falta, n:c.n, lin:lin};
+    })}));
+  },
   hoy(){ return getHoy(); }
 };
 
@@ -2718,7 +2734,7 @@ const unicos = a => [...new Set(a)];
 const LISTA_PAN_VENTA = unicos([...PRODUCTOS_PROD.map(sinTanda),'Pan chola','Arepa','Pan de bono','Pan de leche','Pan de chocolate','Muffin','Cheesecake']);
 const LISTA_CAFETERIA = ['Morocho 10oz','Morocho 16oz','Chocolate 10oz','Chocolate 16oz','Avena piña 10oz','Avena piña 16oz','Avena leche 10oz','Avena leche 16oz','Café filtrado','Avena fría 16oz','Capuchino','Latte','Moccacino','Jugo','Batido','Smoothie','Extracto','Manzana verde','Manzana roja','Pepino','Naranja','Piña picada','Jengibre','Espinaca','Kale','Gelatina'];
 const LISTA_COCINA = ['Empanada carne','Empanada pollo','Empanada verde','Bolón','Empanada de viento','Maduro con queso','Tortilla de tiesto','Tortilla de yuca','Tamal','Humitas','Ensalada','Sandwich jamón y queso'];
-const TAB_LABEL = {gest:'🛠 Gestión',check:'✅ Actividades',prod:'🍞 Producción',bajas:'📉 Bajas',tips:'💵 Tips',pedido:'📦 Lista',equipo:'🔧 Mi equipo',mant:'🛠 Mantenimiento',guia:'📖 Productos',inventario:'📋 Inventario',prep:'🥤 Kds',porrecibir:'📥 Por recibir',recepcion:'🚚 Pedidos'};
+const TAB_LABEL = {costos:'💰 Costos',gest:'🛠 Gestión',check:'✅ Actividades',prod:'🍞 Producción',bajas:'📉 Bajas',tips:'💵 Tips',pedido:'📦 Lista',equipo:'🔧 Mi equipo',mant:'🛠 Mantenimiento',guia:'📖 Productos',inventario:'📋 Inventario',prep:'🥤 Kds',porrecibir:'📥 Por recibir',recepcion:'🚚 Pedidos'};
 const ESTACIONES = {
   'Panadería producción': {
     icon:'🥖',
@@ -2742,9 +2758,9 @@ const ESTACIONES = {
 };
 // Módulos habilitados en esta etapa de prueba. Los demás se ven con 🔒 para que el equipo sepa que vienen, pero no se pueden abrir.
 // Para habilitar uno más, agrégalo a esta lista.
-const MODULOS_ACTIVOS=['prod','bajas','pedido','porrecibir','recepcion','inventario','prep','mant','equipo','gest','tips','conf'];
+const MODULOS_ACTIVOS=['prod','bajas','pedido','porrecibir','recepcion','inventario','prep','mant','equipo','gest','tips','conf','costos'];
 const TABS=['pedido','recepcion','prod','inventario','prep','gest','check'];   // Gestión (solo manager) agrupa Mantenimiento, Mi equipo y Bajas
-const GEST_SUBS=['mant','equipo','bajas','conf','tips'];   // orden de los módulos
+const GEST_SUBS=['mant','equipo','bajas','costos','conf','tips'];   // orden de los módulos
 const AREAS_EST=['Panadería producción','Panadería','Cafetería','Cocina'];
 const estMod={check:'',bajas:'',equipo:''};      // área elegida dentro de cada módulo
 const estKey=a=>sinAc(String(a||'')).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'general';
@@ -2793,8 +2809,33 @@ function gestEntrar(sub){
   if(Date.now()<GEST.hasta){GEST.hasta=Date.now()+10*60e3;showPage(GEST.sub);return;}
   openKeypad('Código del manager',0,v=>{if(v!==CODIGO_MANAGER){showToast('❌ Código incorrecto');vib([60,40,60]);return;}GEST.hasta=Date.now()+10*60e3;showPage(GEST.sub);});
 }
+const CS={area:'',q:'',abre:''};
+function csRender(){
+  const b=document.getElementById('cs-body');if(!b)return;
+  const $e=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),$m=n=>'$'+(Math.round(n*100)/100).toFixed(2),$p=n=>n==null?'—':n.toFixed(1).replace('.',',')+' %';
+  let data=[];try{data=PRODREG.costos();}catch(e){console.error(e);}
+  if(!data.length){b.innerHTML='<div class="card">Aún no hay productos de Producción.</div>';return;}
+  if(!data.some(a=>a.area===CS.area))CS.area=data[0].area;
+  const A=data.find(a=>a.area===CS.area),q=sinAc(CS.q).toLowerCase();
+  const rows=A.rows.filter(r=>!q||sinAc(r.nombre).toLowerCase().includes(q));
+  const col=p=>p==null?'#6b6a64':p>35?'#b3261e':p>30?'#c77d00':'#1d7a3a';
+  const incompletos=A.rows.filter(r=>r.n>0&&r.falta>0).length,sinReceta=A.rows.filter(r=>!r.n).length;
+  b.innerHTML=`<div class="gbar" style="position:static;margin-bottom:10px">${data.map(a=>`<button class="${a.area===CS.area?'on':''}" data-csa="${$e(a.area)}">${$e(a.area)}</button>`).join('')}</div>
+    <input id="cs-q" class="form-control" placeholder="🔍 Buscar producto…" value="${$e(CS.q)}" style="max-width:360px;margin-bottom:10px" autocomplete="off">
+    <div class="mu" style="font-size:13px;color:#6b6a64;margin-bottom:10px">${A.rows.length} ${A.rows.length===1?'producto':'productos'} · ${sinReceta} sin receta · ${incompletos} con costo incompleto (faltan precios o enlace al inventario).</div>
+    <div id="cs-list">${rows.length?rows.map(r=>{const ab=CS.abre===r.id;return `<div class="card cs-r" style="margin-bottom:8px;padding:12px 14px"><button class="cs-h" data-csr="${$e(r.id)}">
+      <b style="font-size:16px">${$e(r.nombre)}<small style="display:block;font-weight:500;color:#6b6a64">1 batch = ${r.batch} ${$e(r.unidad)}</small></b>
+      <span><small style="color:#6b6a64">Costo batch</small><br><b>${r.n?$m(r.tot):'—'}</b></span>
+      <span><small style="color:#6b6a64">Costo / ${$e(r.unidad)}</small><br><b>${r.n?$m(r.unit):'—'}</b></span>
+      <span><small style="color:#6b6a64">Precio venta</small><br><b>${r.precio?$m(r.precio):'—'}</b></span>
+      <span><small style="color:#6b6a64">Food cost</small><br><b style="color:${col(r.pct)}">${$p(r.pct)}</b></span>
+      <span style="font-size:13px;color:${r.falta?'#b3261e':'#6b6a64'}">${!r.n?'Sin receta':r.falta?'⚠ faltan '+r.falta:'✓ completo'} ${ab?'▲':'▼'}</span></button>
+      ${ab?`<div style="margin-top:10px;border-top:1px solid #e6e4dc;padding-top:8px">${r.lin.length?r.lin.map(l=>`<div style="display:flex;gap:10px;padding:5px 0;font-size:14px"><span style="flex:1">${$e(l.n)}</span><span style="color:#6b6a64">${l.cant} ${$e(l.u)}</span><b style="min-width:70px;text-align:right;color:${l.c==null?'#b3261e':'inherit'}">${l.c==null?'sin precio':$m(l.c)}</b></div>`).join(''):'<div style="color:#6b6a64;font-size:14px">Este producto no tiene receta. Se agrega en Producción › Fichas de producto.</div>'}</div>`:''}</div>`;}).join(''):'<div class="card">No hay productos que coincidan.</div>'}</div>`;
+}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-csa]');if(a){CS.area=a.dataset.csa;CS.abre='';csRender();return;}const r=e.target.closest&&e.target.closest('[data-csr]');if(r){CS.abre=CS.abre===r.dataset.csr?'':r.dataset.csr;csRender();}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='cs-q'){CS.q=e.target.value;const pos=e.target.selectionStart;csRender();const i=document.getElementById('cs-q');if(i){i.focus();try{i.setSelectionRange(pos,pos);}catch(_){}}}});
 function gestBarra(id){
-  const L={mant:'🛠 Mantenimiento',equipo:'🔧 Mi equipo',bajas:'📉 Bajas',conf:'⚙️ Configuración'};
+  const L={mant:'🛠 Mantenimiento',equipo:'🔧 Mi equipo',bajas:'📉 Bajas',costos:'💰 Costos',conf:'⚙️ Configuración'};
   const act=id==='tips'?'conf':id;   // Tips vive dentro de Configuración
   return `<div class="gbar">${Object.keys(L).map(k=>`<button class="${k===act?'on':''}" data-gest="${k}">${L[k]}</button>`).join('')}</div>`;
 }
@@ -2813,6 +2854,7 @@ function showPage(id){
   if(id==='prod'){try{iniciarPan();panSuscribir();}catch(e){console.error(e);}suscribirRegistrosProd();setTimeout(()=>PRODREG.mostrar(),30);}
   if(id==='equipo') setTimeout(renderEquipo,50);
   if(id==='mant') moAbrirPagina();
+  if(id==='costos') csRender();
   if(id==='prep'){try{ppIniciar();ppIniciarUI();}catch(e){console.error(e);}PP.tab='est';PP.board=true;PP.pg=0;setTimeout(ppRender,30);}
   if(id==='guia')   setTimeout(renderGuia,50);
   if(id==='pedido') setTimeout(renderPedido,50);
