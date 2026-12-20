@@ -4413,6 +4413,24 @@ function invProdIds(area){ const est=AREAS_EST.find(e=>estKey(e)===estKey(area))
 const PRES_OPC=['A granel','Unidad','Paquete','Caja','Botella','Saco','Funda','Cubeta','Porción','Bandeja','Rollo','Bidón'];
 const PRES_PL={'Unidad':'unidades','Paquete':'paquetes','Caja':'cajas','Botella':'botellas','Saco':'sacos','Funda':'fundas','Cubeta':'cubetas','Porción':'porciones','Bandeja':'bandejas','Rollo':'rollos','Bidón':'bidones'};
 const UNI_OPC=['unidades','g','kg','lb','L','galón'];
+// Unidad en que se usa un producto dentro de las recetas (Producción).
+// Manda lo que se llenó en la ficha del producto (Presentación · Cantidad · Unidad); si está vacío se deduce de la presentación escrita.
+const RU_MAP={uds:'unidades',ud:'unidades',unid:'unidades',unidad:'unidades',unidades:'unidades',g:'g',gr:'g',gramo:'g',gramos:'g',kg:'kg',kilo:'kg',kilos:'kg',lb:'lb',libra:'lb',libras:'lb',l:'l',lt:'l',litro:'l',litros:'l',ml:'ml',cm3:'ml',cc:'ml','galón':'galón',galon:'galón',galones:'galón'};
+const RU_UNI=w=>RU_MAP[String(w||'').toLowerCase().trim()]||'';
+function recUni(p){
+  if(p.punid){return {u:RU_UNI(p.punid)||p.punid,c:p.pcant>0?p.pcant:0,pres:p.pres||''};}
+  const t=String(p.resto||'').toLowerCase().replace(/\s+/g,' ').trim();
+  if(!t)return {u:'',c:0,pres:''};
+  const q=t.match(/^[x×]\s*([\d.,]+)\s*([a-záéíóúñ0-9]+)$/);                       // × 1 lb · × 2 kg · × 250g · × 1 litro
+  if(q&&RU_UNI(q[2]))return {u:RU_UNI(q[2]),c:parseFloat(q[1].replace(',','.'))||0,pres:''};
+  const m=t.match(/^(?:([\d.,½¼¾]+)\s*)?([a-záéíóúñ0-9]+)\s*(?:[x×]\s*([\d.,]+)\s*([a-záéíóúñ0-9]+))?$/);
+  if(!m)return {u:'',c:0,pres:''};
+  const pack=m[2],n=parseFloat(String(m[3]||'').replace(',','.'))||0,inner=RU_UNI(m[4]),pu=RU_UNI(pack);
+  if(pu==='unidades')return {u:'unidades',c:0,pres:'unidad'};          // unidades × 120g → se usa por unidad
+  if(inner)return {u:inner,c:n,pres:pack};                              // cubetas × 30 unidades → unidades · fundas × 250g → g
+  if(pu)return {u:pu,c:0,pres:pack};                                    // 1 lb · 250g · 1 litro · galón
+  return {u:'',c:0,pres:pack};                                          // arroba, dólar, ½ caja… sin dato claro
+}
 function fiParse(r){   // "× 45 g" → {c:'45',u:'g'}
   const m=String(r||'').trim().match(/^(?:[x×]\s*)?([\d.,]+)\s*(.*)$/i);let c='',u=String(r||'').replace(/^[x×]\s*/i,'').trim();
   if(m){c=m[1].replace(',','.');u=m[2].trim();}
@@ -4489,6 +4507,7 @@ function fiPintar(){
    <div class="fi-2"><div><div class="fi-lbl" style="margin-left:0">Cantidad</div><input class="pd-in" id="fi-pc" inputmode="decimal" value="${esc(fp.c)}" placeholder="Ej. 45" autocomplete="off"></div>
    <div><div class="fi-lbl" style="margin-left:0">Unidad</div><select class="pd-in" id="fi-uni"><option value="">Elegir…</option>${(UNI_OPC.indexOf(fp.u)<0&&fp.u?UNI_OPC.concat([fp.u]):UNI_OPC).map(x=>`<option ${x===fp.u?'selected':''}>${esc(x)}</option>`).join('')}</select></div></div>
    <div class="fi-prev" id="fi-prev"></div>
+   <div class="pd-hint">En las recetas de Producción este producto se usa en la <b>Unidad</b> de arriba. Ej.: Cubeta · 30 · unidades → 1 cubeta = 30 unidades.</div>
    <div class="fi-lbl">Cantidad habitual de pedido</div><input class="pd-in" id="fi-cant" inputmode="decimal" value="${esc(keep.c!==undefined?keep.c:(p.cant||''))}" autocomplete="off">
    <div class="fi-lbl">Stock mínimo</div><input class="pd-in" id="fi-min" inputmode="decimal" value="${esc(keep.m!==undefined?keep.m:(p.minimo||''))}" placeholder="Avisa «Bajo» cuando llegue a esta cantidad" autocomplete="off">
    <div class="fi-lbl">Área</div><select class="pd-in" id="fi-area">${secs.map(n=>`<option ${n===fiSec?'selected':''}>${esc(n)}</option>`).join('')}</select>
@@ -4939,8 +4958,8 @@ function iniciarProd(){
   const COCINA_PERSONAL=['Doris Armijos','Nancy Asunción Paute Cochancela','Michelle Alexandra Tacuri Tenecela','Adriana Lizeth Paute Guillas'];
   PRODREG.init({codigo:CODIGO_MANAGER,bloqueadas:['Panadería','Cafetería'],catalogo:CAT_PROD_TEXTO(),api:{
     personal:(op)=>{try{if(op==='Cocina')return COCINA_PERSONAL.slice();if(/^Panader/i.test(String(op||'')))return ['Milton Lozano Morocho'];const l=(empleados||[]).filter(e=>e&&e.nombre&&e.local===dispositivo.local&&e.activo!==false).map(e=>e.nombre);const u=[...new Set(l.length?l:encargadosDeLocal(dispositivo.local))];return u.sort((a,b)=>a.localeCompare(b));}catch(e){return [];}},
-    ingredientes:(op)=>{try{if(/^Panader/i.test(String(op||'')))return null;const k=estKey(op),um={kg:'kg',kilo:'kg',kilos:'kg',g:'g',gr:'g',gramo:'g',gramos:'g',lb:'lb',libra:'lb',libras:'lb',lt:'l',l:'l',litro:'l',litros:'l',ml:'ml',ud:'unidades',uds:'unidades',unid:'unidades',unidad:'unidades',unidades:'unidades'};
-      return invItems(k).map(p=>{const x=CAT_TODOS.find(c=>c.id===p.id)||{},u0=String(x.punid||p.unidad_medida||'').toLowerCase().trim();return {_id:'inv:'+k+':'+p.id,nombre:p.nombre,unidad:(()=>{const w=(String(x.punid||p.unidad_medida||'').toLowerCase().match(/^\s*(?:[\d.,½¼¾]+\s*)?([a-záéíóúñ]+)/)||[])[1]||'';return um[w]||w;})(),precio:0,area:k,inv:true};});}catch(e){return null;}},
+    ingredientes:(op)=>{try{if(/^Panader/i.test(String(op||'')))return null;const k=estKey(op);
+      return invItems(k).map(p=>{const x=CAT_TODOS.find(c=>c.id===p.id)||p,r=recUni(x);return {_id:'inv:'+k+':'+p.id,nombre:p.nombre,unidad:r.u,eq:r.c,compra:r.pres,precio:0,area:k,inv:true};});}catch(e){return null;}},
     guardarRegistro:r=>setDoc(doc(db,'registros_produccion',r.id),{...r,local:code,dia:getHoy(),area:r.op,fecha_registro:serverTimestamp()}).catch(e=>{console.error(e);showToast('❌ No se pudo guardar el registro');}),
     actualizarRegistro:r=>setDoc(doc(db,'registros_produccion',r.id),{anulado:!!r.anulado,impresa:!!r.impresa},{merge:true}).catch(e=>console.error(e)),
     guardarCatalogo:(t,est,etiq)=>setDoc(doc(db,'produccion_catalogo',code),{local:code,texto:t,estaciones:est||[],etiquetas:etiq||{},actualizado:serverTimestamp()}).catch(e=>{console.error(e);showToast('❌ No se pudo guardar la lista de productos');}),
