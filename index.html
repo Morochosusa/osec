@@ -1035,6 +1035,9 @@
   nav{min-height:52px;padding:6px 12px}
   .nav-tab{min-height:40px;padding:4px 14px;font-size:14px;border-radius:12px}
 }
+
+/* reloj de turnos: también en Producción y Pedidos, pequeño, sobre la barra de ubicación (abajo a la derecha) */
+body[data-page="prod"] .fab-clock,body[data-page="recepcion"] .fab-clock{display:flex!important;width:48px;height:32px;border-radius:16px;font-size:18px;right:10px;bottom:calc(2px + env(safe-area-inset-bottom));z-index:9999;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
@@ -2988,14 +2991,27 @@ async function ckUltimoRegistro(emp){
     el.textContent=(u.tipo==='entrada'?'✅ Última entrada':'🚪 Última salida')+' · '+hora+dia;
   }catch(e){console.error(e);}
 }
+let clockGuardando=false;
+// Con internet funciona como siempre (hora del servidor). Solo si NO hay internet usa la hora del toque,
+// porque ese registro queda en cola y se enviaría después con la hora del envío.
 async function marcarTurno(tipo){
   if(!clockEmpleado){showToast('⚠️ Selecciona un empleado');return;}
+  if(clockGuardando)return;
+  clockGuardando=true;
+  const emp=clockEmpleado, ahora=new Date(), nom=emp.nombre.split(' ')[0], sinNet=(navigator.onLine===false);
+  const aviso=setTimeout(()=>showToast('⏳ Conexión lenta: se está guardando. No marques de nuevo'),2500);
+  const cerrar=()=>{ckPin='';clockEmpleado=null;clockGuardando=false;if(dispositivo)ckSelectLocal(dispositivo.local);else ckVerLocales();cerrarClock();};
+  const doc_={empId:emp.id,nombre:emp.nombre,local:emp.local,area:emp.area||'',codigo:emp.codigo,tipo,fecha:sinNet?ahora:serverTimestamp(),cliente_ms:ahora.getTime()};
+  const ok=()=>{document.getElementById('ck-pin-title').textContent=tipo==='entrada'?'✅ ¡Buen turno, '+nom+'!':'🚪 ¡Hasta luego, '+nom+'!';document.getElementById('ck-action-btns').style.display='none';};
   try{
-    await addDoc(collection(db,'clock_records'),{empId:clockEmpleado.id,nombre:clockEmpleado.nombre,local:clockEmpleado.local,area:clockEmpleado.area||'',codigo:clockEmpleado.codigo,tipo,fecha:serverTimestamp()});
-    document.getElementById('ck-pin-title').textContent=tipo==='entrada'?'✅ ¡Buen turno, '+clockEmpleado.nombre.split(' ')[0]+'!':'🚪 ¡Hasta luego, '+clockEmpleado.nombre.split(' ')[0]+'!';
-    document.getElementById('ck-action-btns').style.display='none';
-    setTimeout(()=>{ckPin='';clockEmpleado=null;if(dispositivo)ckSelectLocal(dispositivo.local);else ckVerLocales();cerrarClock();},2000);
-  }catch(e){showToast('❌ Error. Revisa conexión.');console.error(e);}
+    if(sinNet){   // sin internet: no esperar al servidor, queda guardado en el equipo y se envía solo
+      addDoc(collection(db,'clock_records'),doc_).catch(e=>{showToast('❌ No se pudo guardar. Marca otra vez.');console.error(e);});
+      clearTimeout(aviso);ok();showToast('📴 Sin internet: quedó guardado y se envía solo al conectar');setTimeout(cerrar,2000);
+    }else{
+      await addDoc(collection(db,'clock_records'),doc_);
+      clearTimeout(aviso);ok();setTimeout(cerrar,2000);
+    }
+  }catch(e){clearTimeout(aviso);clockGuardando=false;showToast('❌ Error. Revisa conexión.');console.error(e);}
 }
 
 // ── TIPS ──
