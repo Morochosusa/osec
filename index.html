@@ -3495,6 +3495,7 @@ Café para Nabón fundas de 160 g (20)
 Manteca vegetal bloque
 `;
 const slugId=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+let CATFOTO={};   // fotos que Facility guarda en catalogo_locales (id = producto_id)
 let OVR={};   // nombres y fotos cambiados desde ⚙ (guardados en Firestore: productos_ajustes)
 // Formato: "# área", "## sección" y una línea por producto:  Nombre (cantidad habitual × presentación)
 let CAT_BASE=[];
@@ -3526,7 +3527,7 @@ const TIPO_INT_NOM=/\b(esponja\w*|estropajo|guante\w*|detergente|desinfect\w*|ja
 const TIPO_INT_CAT=/limpi|desechab|descartab|suministr|empaque|insumo|aseo|higien|papeler/;
 const TIPO_INT_INI=/^(funda|fundas|tapa|tapas|cuchar\w*|tenedor\w*|mini tenedor|palillo\w*|plastico|papel|malla|contenedor\w*|envase\w*|bowl|bandeja\w*|caja|cajas|cajita\w*|etiqueta\w*|rollo\w*|jabon\w*|vaso\w*|sorbete\w*|servilleta\w*|guante\w*|cuchillo\w* desechable\w*|cubierto\w*|pitillo\w*|tarrina\w*|salsero\w*|film)\b/;
 function tipoSug(q){const f=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return (TIPO_INT_CAT.test(f(q.cat_inv)+' '+f(q.seccion))||TIPO_INT_NOM.test(f(q.nombre))||TIPO_INT_INI.test(f(q.nombre)))?'interno':'ingrediente';}
-function aplicarOvr(){CAT_TODOS=CAT_BASE.concat(propios()).map((p,_i)=>{p={...p,_i};const o=OVR[p.id]||{};const q={...p,nombre:o.nombre||p.nombre,cant:(o.cant>0?o.cant:p.cant),resto:(o.resto!==undefined?o.resto:p.resto),cat_inv:o.cat_inv||'',pres:o.pres||'',pcant:(o.pcant>0?o.pcant:0),punid:o.punid||'',foto:o.foto||'',oculto:!!o.oculto,tipo_ctl:o.tipo_ctl||'',minimo:(o.minimo>0?o.minimo:0),categoria:o.categoria||p.categoria,seccion:o.seccion||p.seccion};q.subcategoria=subDe(q.seccion);q.unidad_medida=unidadDe(q);q.tctl=q.tipo_ctl||tipoSug(q);return q;}).sort((a,b)=>ordDe(a)-ordDe(b)||a._i-b._i);CAT=CAT_TODOS.filter(p=>!p.oculto);}
+function aplicarOvr(){CAT_TODOS=CAT_BASE.concat(propios()).map((p,_i)=>{p={...p,_i};const o=OVR[p.id]||{};const q={...p,nombre:o.nombre||p.nombre,cant:(o.cant>0?o.cant:p.cant),resto:(o.resto!==undefined?o.resto:p.resto),cat_inv:o.cat_inv||'',pres:o.pres||'',pcant:(o.pcant>0?o.pcant:0),punid:o.punid||'',foto:o.foto||CATFOTO[p.id]||'',oculto:!!o.oculto,tipo_ctl:o.tipo_ctl||'',minimo:(o.minimo>0?o.minimo:0),categoria:o.categoria||p.categoria,seccion:o.seccion||p.seccion};q.subcategoria=subDe(q.seccion);q.unidad_medida=unidadDe(q);q.tctl=q.tipo_ctl||tipoSug(q);return q;}).sort((a,b)=>ordDe(a)-ordDe(b)||a._i-b._i);CAT=CAT_TODOS.filter(p=>!p.oculto);}
 let CAT_TODOS=[];
 aplicarOvr();
 const AREAS_BASE=[['cocina','🍳 Cocina'],['cafetería','🧋 Cafetería'],['panadería producción','🥐 Panadería producción'],['limpieza','🧹 Limpieza']];
@@ -3546,6 +3547,10 @@ function iniciarCatalogo(){   // la lista base está en CATALOGO_TEXTO; aquí ll
     OVR={};snap.docs.forEach(d=>{OVR[d.id]=d.data();});
     aplicarOvr();renderPedido();renderStock();renderCfg();
   },err=>console.error('ajustes',err));
+  onSnapshot(collection(db,'catalogo_locales'),snap=>{
+    const n={};snap.docs.forEach(d=>{const f=d.data().foto;if(f)n[d.id]=f;});CATFOTO=n;
+    aplicarOvr();renderPedido();renderStock();renderCfg();
+  },err=>console.error('catalogo_locales fotos',err));
   onSnapshot(doc(db,'pedido_orden','_global'),d=>{
     const x=d&&typeof d.exists==='function'&&d.exists()?d.data():{};AREAS_CFG={nombres:x.nombres||{},extras:x.extras||[],ocultas:x.ocultas||[],secs:x.secs||[],secsOcultas:x.secsOcultas||[],cats:Array.isArray(x.cats)?x.cats:null};
     aplicarOrdenListas(ULT_ORDEN);renderPedido();renderStock();pintarInvTabs();try{window.rxRefresh&&window.rxRefresh();}catch(e){}
